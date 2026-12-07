@@ -93,16 +93,21 @@ def test_work_order_bilingual_contract_and_hindi_review_flag(
     assert bundle.guard_hindi.passed is True
     assert bundle.guard_explanation.passed is True
 
-    assert "Complete before 13:00 peak (13:00-23:00 stress window" in bundle.english_lines[1]
-    assert "फेज री-बैलेंसिंग (R/Y/B लोड संतुलन)" in bundle.hindi_lines[0]
+    assert "Finish before the 13:00 peak (stress window 13:00-23:00)" in bundle.english_lines[1]
+    assert "phase_rebalance" not in "\n".join(bundle.english_lines)
+    assert "phase_rebalance" not in bundle.explanation
+    assert "फेज बैलेंसिंग" not in bundle.english_lines[0]
+    assert "फेज R से 20.0 A लोड हटाकर" in bundle.hindi_lines[0]
     assert "phase_rebalance" not in "\n".join(bundle.hindi_lines)
-    assert "13:00 पीक से पहले पूरा करें (13:00-23:00 तनाव अवधि" in bundle.hindi_lines[1]
+    assert "13:00 पीक से पहले पूरा कर लें (13:00-23:00 भारी लोड रहेगा)" in bundle.hindi_lines[1]
 
     wo = bundle.work_order
     assert wo["contract_version"] == "1.0.0"
     assert wo["action_type"] == "phase_rebalance"
-    assert any(line.startswith("[EN]") for line in wo["field_steps"])
-    assert any(HINDI_REVIEW_STATUS in line for line in wo["field_steps"])
+    assert all(
+        not line.startswith("[EN]") and not line.startswith("[HI") for line in wo["field_steps"]
+    )
+    assert any(f"Hindi text status: {HINDI_REVIEW_STATUS}" in s for s in wo["safety_checks"])
 
     # Verify all 3 representative LLM scenarios landed in telemetry.jsonl with 0 tokens offline
     rows = read_telemetry_records(telemetry_file)
@@ -186,13 +191,13 @@ def test_extract_log_covariates_tagged_unverified_prior_only() -> None:
 @pytest.mark.parametrize(
     ("action", "expected_hindi"),
     [
-        ("phase_rebalance", "फेज री-बैलेंसिंग (R/Y/B लोड संतुलन)"),
-        ("load_transfer", "फीडर लोड ट्रांसफर"),
-        ("emergency_derate", "पीक लोड कटौती"),
-        ("cooling_service", "रेडिएटर/कूलिंग सर्विस"),
+        ("phase_rebalance", "दूसरे फेज पर शिफ्ट करें"),
+        ("load_transfer", "फीडर पर ट्रांसफर करें"),
+        ("emergency_derate", "कम करें"),
+        ("cooling_service", "रेडिएटर सफाई और कूलिंग सर्विस"),
         ("probe_oil_moisture", "ऑयल नमी (BDV) जांच"),
-        ("probe_ct_clamp", "क्लैम्प मीटर (CT) जांच"),
-        ("probe_ir_thermography", "थर्मल (IR) जांच"),
+        ("probe_ct_clamp", "क्लैम्प मीटर जांच"),
+        ("probe_ir_thermography", "थर्मल कैमरा जांच"),
     ],
 )
 def test_hindi_action_labels_mapping_passes_number_guard(
@@ -207,4 +212,36 @@ def test_hindi_action_labels_mapping_passes_number_guard(
     hi_text = "\n".join(bundle.hindi_lines)
     assert expected_hindi in hi_text
     assert action not in hi_text
+    for stiff in ("हेतु", "लक्षित", "भिन्न होने पर", "अवधि"):
+        assert stiff not in hi_text
     assert bundle.guard_hindi.passed is True
+
+
+def test_live_provider_missing_usage_never_estimates_tokens(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import requests
+
+    telemetry_file = tmp_path / "missing_usage.jsonl"
+    monkeypatch.setenv("HOTSPOT_TELEMETRY_PATH", str(telemetry_file))
+
+    class _DummyResp:
+        def raise_for_status(self) -> None:
+            pass
+
+        def json(self) -> dict[str, object]:
+            return {
+                "model": "gpt-4o-mini",
+                "choices": [{"message": {"content": "Watch pole DT-SCEN-SHAP."}}],
+                # Intentionally omit usage token counts
+            }
+
+    monkeypatch.setattr(requests, "post", lambda *a, **kw: _DummyResp())
+    client = LLMClient(LLMConfig(provider="openai", api_key="test-key", model_id="gpt-4o-mini"))
+    resp = client.complete(prompt="Explain.", fallback_text="Fallback safe.")
+    assert resp.used_fallback is True
+    assert resp.model_id == OFFLINE_MODEL_ID
+    assert resp.tokens_in == 0 and resp.tokens_out == 0
+    recs = read_telemetry_records(telemetry_file)
+    assert len(recs) == 1
+    assert recs[0]["tokens_in"] == 0 and recs[0]["tokens_out"] == 0

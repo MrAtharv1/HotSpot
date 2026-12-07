@@ -145,8 +145,10 @@ def test_live_and_offline_endpoints_validate_contracts_with_identical_shapes(
     _validate("WorkOrder", w_live)
     _validate("WorkOrder", w_off)
     assert set(w_live.keys()) == set(w_off.keys())
-    assert any(s.startswith("[EN]") for s in w_live["field_steps"])
-    assert any(HINDI_REVIEW_STATUS in s for s in w_live["field_steps"])
+    assert len(w_live["field_steps"]) == 6
+    assert any(any("\u0900" <= ch <= "\u097f" for ch in s) for s in w_live["field_steps"])
+    assert all(not s.startswith("[EN]") and not s.startswith("[HI") for s in w_live["field_steps"])
+    assert any(HINDI_REVIEW_STATUS in s for s in w_live["safety_checks"])
 
     # 10. POST /rollout & POST /perturb top-level shape parity
     r_off = off_client.post("/rollout", json=r_req).json()

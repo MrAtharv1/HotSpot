@@ -371,23 +371,48 @@ export async function getWorkOrder(
     const shiftAmps = Math.max(5, Math.round((phaseCurrents[0][1] - phaseCurrents[2][1]) * 0.45));
 
     const hindiMap: Record<string, string> = {
-      phase_rebalance: "फेज री-बैलेंसिंग (R/Y/B लोड संतुलन)",
+      phase_rebalance: "फेज बैलेंसिंग",
       load_transfer: "फीडर लोड ट्रांसफर",
       emergency_derate: "पीक लोड कटौती",
-      cooling_service: "रेडिएटर/कूलिंग सर्विस",
+      cooling_service: "रेडिएटर सफाई और कूलिंग सर्विस",
       probe_oil_moisture: "ऑयल नमी (BDV) जांच",
-      probe_ct_clamp: "क्लैम्प मीटर (CT) जांच",
-      probe_ir_thermography: "थर्मल (IR) जांच",
+      probe_ct_clamp: "क्लैम्प मीटर जांच",
+      probe_ir_thermography: "थर्मल कैमरा जांच",
     };
 
+    const enLine1 =
+      actionType === "phase_rebalance"
+        ? `Pole ${dtId}: shift ${shiftAmps.toFixed(1)} A off Phase ${hotPhase} to balance the load.`
+        : actionType === "load_transfer"
+          ? `Pole ${dtId}: shift ${shiftAmps.toFixed(1)} A off Phase ${hotPhase} onto the adjacent feeder.`
+          : actionType === "emergency_derate"
+            ? `Pole ${dtId}: cut peak load by ${shiftAmps.toFixed(1)} A on Phase ${hotPhase} to keep it safe.`
+            : actionType === "cooling_service"
+              ? `Pole ${dtId}: clean the cooling fins and tighten Phase ${hotPhase} clamps (ease ${shiftAmps.toFixed(1)} A heat stress).`
+              : actionType === "probe_oil_moisture"
+                ? `Pole ${dtId}: collect an oil sample to test for water and check Phase ${hotPhase}.`
+                : actionType === "probe_ct_clamp"
+                  ? `Pole ${dtId}: check Phase ${hotPhase} with a handheld clamp meter.`
+                  : `Pole ${dtId}: scan the tank and Phase ${hotPhase} clamps with a thermal camera.`;
+
+    const hiLine1 =
+      actionType === "phase_rebalance"
+        ? `पोल ${dtId}: फेज ${hotPhase} से ${shiftAmps.toFixed(1)} A लोड हटाकर दूसरे फेज पर शिफ्ट करें।`
+        : actionType === "load_transfer"
+          ? `पोल ${dtId}: फेज ${hotPhase} से ${shiftAmps.toFixed(1)} A लोड पास वाले फीडर पर ट्रांसफर करें।`
+          : actionType === "emergency_derate"
+            ? `पोल ${dtId}: फेज ${hotPhase} का भारी लोड ${shiftAmps.toFixed(1)} A कम करें ताकि ट्रांसफार्मर सुरक्षित रहे।`
+            : `पोल ${dtId}: फेज ${hotPhase} पर ${hindiMap[actionType] ?? "जांच व लोड सुधार"} करें (${shiftAmps.toFixed(1)} A लोड जांच के साथ)।`;
+
+    const costFormatted = Math.round(opt.cost_inr).toLocaleString("en-IN");
     const windowEn =
       actionType === "phase_rebalance"
-        ? `Complete before 13:00 peak (13:00-23:00 stress window, ${opt.crew_hours.toFixed(1)} crew-h, est. Rs ${Math.round(opt.cost_inr).toLocaleString("en-IN")}).`
-        : `Window 13:00-23:00 (${opt.crew_hours.toFixed(1)} crew-h, est. Rs ${Math.round(opt.cost_inr).toLocaleString("en-IN")}).`;
+        ? `Finish before the 13:00 peak (stress window 13:00-23:00). Takes ${opt.crew_hours.toFixed(1)} hrs, est. Rs ${costFormatted}.`
+        : `Best done before 13:00 peak (13:00-23:00 heavy load). Takes ${opt.crew_hours.toFixed(1)} hrs, est. Rs ${costFormatted}.`;
     const windowHi =
       actionType === "phase_rebalance"
-        ? `13:00 पीक से पहले पूरा करें (13:00-23:00 तनाव अवधि, ${opt.crew_hours.toFixed(1)} घंटे, अनुमानित लागत Rs ${Math.round(opt.cost_inr).toLocaleString("en-IN")})।`
-        : `कार्य समय 13:00-23:00 (${opt.crew_hours.toFixed(1)} घंटे, अनुमानित लागत Rs ${Math.round(opt.cost_inr).toLocaleString("en-IN")})।`;
+        ? `यह काम 13:00 पीक से पहले पूरा कर लें (13:00-23:00 भारी लोड रहेगा)। करीब ${opt.crew_hours.toFixed(1)} घंटे लगेंगे, खर्च लगभग Rs ${costFormatted}।`
+        : `कोशिश करें कि काम 13:00 पीक से पहले हो जाए (13:00-23:00 भारी लोड रहेगा)। करीब ${opt.crew_hours.toFixed(1)} घंटे लगेंगे, खर्च लगभग Rs ${costFormatted}।`;
 
     const wo: WorkOrder = {
       contract_version: "1.0.0",
@@ -406,16 +431,17 @@ export async function getWorkOrder(
       estimated_cost_inr: opt.cost_inr,
       estimated_crew_hours: opt.crew_hours,
       field_steps: [
-        `[EN] Pole/DT ${dtId}: execute ${actionType} relieving Phase ${hotPhase} by ${shiftAmps.toFixed(1)} A.`,
-        `[EN] ${windowEn}`,
-        `[EN] Target peak hot-spot <= ${opt.expected_peak_hotspot_c.toFixed(1)} C; abort immediately if meter vs clamp diverges.`,
-        `[HI | PENDING_NATIVE_SPEAKER_REVIEW] पोल/डीटी ${dtId}: Phase ${hotPhase} पर ${shiftAmps.toFixed(1)} A लोड कम करने हेतु ${hindiMap[actionType] ?? actionType} करें।`,
-        `[HI | PENDING_NATIVE_SPEAKER_REVIEW] ${windowHi}`,
-        `[HI | PENDING_NATIVE_SPEAKER_REVIEW] लक्षित हॉट-स्पॉट तापमान ${opt.expected_peak_hotspot_c.toFixed(1)} C के भीतर रखें; क्लैम्प रीडिंग भिन्न होने पर कार्य रोकें।`,
+        enLine1,
+        windowEn,
+        `Keep hot-spot under ${opt.expected_peak_hotspot_c.toFixed(1)} C. Stop right away if clamp meter readings do not match.`,
+        hiLine1,
+        windowHi,
+        `तापमान ${opt.expected_peak_hotspot_c.toFixed(1)} C से नीचे रखना है। क्लैम्प मीटर की रीडिंग अलग आए तो काम तुरंत रोक दें।`,
       ],
       safety_checks: [
         "Confirm LT feeder isolation / permit-to-work before changing service taps or oil sampling.",
         opt.rationale,
+        "Hindi text status: PENDING_NATIVE_SPEAKER_REVIEW",
       ],
       stop_conditions: [
         `Abort if clamp meter diverges from smart meter current or hot-spot exceeds ${opt.expected_peak_hotspot_c.toFixed(1)} C.`,

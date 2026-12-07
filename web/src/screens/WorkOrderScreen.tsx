@@ -1,8 +1,10 @@
 import { ArrowLeft, Check, Copy, MessageSquare, Square, Volume2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorState, RouteSkeleton } from "@/components/RouteSkeleton";
 import { getTransformerDetail, getWorkOrder } from "@/lib/api";
 import { formatCurrencyInr, HEAT_VERMILION, SAFE_TEAL } from "@/lib/heatColor";
+import { formatActionLabel } from "@/lib/labels";
+import { formatForSpeech, selectNaturalVoice } from "@/lib/speech";
 import { useAppStore } from "@/store/useAppStore";
 import type { DataSourceMode, TransformerDetail, WorkOrder } from "@/types/api";
 
@@ -12,6 +14,7 @@ interface WorkOrderScreenProps {
 }
 
 const STEP_PREFIX_REGEX = /^\[(EN|HI[^\]]*)\]\s*/;
+const DEVANAGARI_RE = /[\u0900-\u097F]/;
 
 export function WorkOrderScreen({ dtId, onModeUpdate }: WorkOrderScreenProps) {
   const navigate = useAppStore((s) => s.navigate);
@@ -25,6 +28,7 @@ export function WorkOrderScreen({ dtId, onModeUpdate }: WorkOrderScreenProps) {
   const [copied, setCopied] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [speaking, setSpeaking] = useState(false);
+  const speechRunIdRef = useRef(0);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -58,6 +62,7 @@ export function WorkOrderScreen({ dtId, onModeUpdate }: WorkOrderScreenProps) {
     refreshVoices();
     synth.onvoiceschanged = refreshVoices;
     return () => {
+      speechRunIdRef.current += 1;
       synth.onvoiceschanged = null;
       synth.cancel();
     };
@@ -65,6 +70,7 @@ export function WorkOrderScreen({ dtId, onModeUpdate }: WorkOrderScreenProps) {
 
   // Cancel speech cleanly when switching EN/HI
   useEffect(() => {
+    speechRunIdRef.current += 1;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -73,26 +79,27 @@ export function WorkOrderScreen({ dtId, onModeUpdate }: WorkOrderScreenProps) {
 
   const matchingVoice = useMemo(() => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
-    const prefix = lang === "hi" ? "hi" : "en";
-    return voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) ?? null;
+    return selectNaturalVoice(voices, lang);
   }, [voices, lang]);
 
   const visibleSteps = useMemo(() => {
     if (!wo) return [];
-    return wo.field_steps.filter((s) =>
-      lang === "en" ? s.startsWith("[EN]") : s.startsWith("[HI"),
+    const filtered = wo.field_steps.filter((s) =>
+      lang === "hi" ? DEVANAGARI_RE.test(s) : !DEVANAGARI_RE.test(s),
     );
+    if (filtered.length > 0) return filtered;
+    return lang === "hi" ? wo.field_steps.slice(3, 6) : wo.field_steps.slice(0, 3);
   }, [wo, lang]);
 
   const cleanSteps = useMemo(
-    () => visibleSteps.map((s) => s.replace(STEP_PREFIX_REGEX, "")),
+    () => visibleSteps.map((s) => s.replace(STEP_PREFIX_REGEX, "").trim()),
     [visibleSteps],
   );
 
   const formattedOrder = useMemo(() => {
     if (!wo) return "";
     const lines = [
-      `HOTSPOT WO | ${wo.dt_id} | ${wo.action_type} | Rs ${formatCurrencyInr(wo.estimated_cost_inr)} (SC)`,
+      `HOTSPOT Work Order | ${wo.dt_id} | ${formatActionLabel(wo.action_type)} | Rs ${formatCurrencyInr(wo.estimated_cost_inr)} (est.)`,
       ...cleanSteps.map((line, i) => `${i + 1}. ${line}`),
     ];
     return lines.join("\n");
@@ -132,18 +139,42 @@ export function WorkOrderScreen({ dtId, onModeUpdate }: WorkOrderScreenProps) {
     }
     const synth = window.speechSynthesis;
     if (speaking) {
+      speechRunIdRef.current += 1;
       synth.cancel();
       setSpeaking(false);
       return;
     }
+
     synth.cancel();
-    const utterance = new SpeechSynthesisUtterance(cleanSteps.join(". "));
-    utterance.voice = matchingVoice;
-    utterance.lang = matchingVoice.lang;
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
+    const runId = ++speechRunIdRef.current;
+    const stepUtterances = cleanSteps
+      .map((line) => formatForSpeech([line], lang))
+      .filter(Boolean);
+
+    if (stepUtterances.length === 0) return;
+
     setSpeaking(true);
-    synth.speak(utterance);
+    const speakLineAt = (idx: number) => {
+      if (runId !== speechRunIdRef.current || idx >= stepUtterances.length) {
+        if (runId === speechRunIdRef.current) setSpeaking(false);
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(stepUtterances[idx]);
+      utterance.voice = matchingVoice;
+      utterance.lang = matchingVoice.lang;
+      utterance.rate = 0.94;
+      utterance.pitch = 1.0;
+      utterance.onend = () => {
+        if (runId !== speechRunIdRef.current) return;
+        speakLineAt(idx + 1);
+      };
+      utterance.onerror = () => {
+        if (runId === speechRunIdRef.current) setSpeaking(false);
+      };
+      synth.speak(utterance);
+    };
+
+    speakLineAt(0);
   };
 
   if (loading) return <RouteSkeleton label="Loading field card" />;
@@ -161,6 +192,8 @@ export function WorkOrderScreen({ dtId, onModeUpdate }: WorkOrderScreenProps) {
   ];
   const avgAmps = (phases[0].amps + phases[1].amps + phases[2].amps) / 3;
   const maxAmps = Math.max(1, ...phases.map((p) => p.amps), avgAmps);
+
+  const hindiNotice = wo.safety_checks.find((s) => s.includes("PENDING_NATIVE_SPEAKER_REVIEW"));
 
   return (
     <div className="min-h-full w-full bg-bg0 p-4 flex justify-center">
@@ -204,7 +237,7 @@ export function WorkOrderScreen({ dtId, onModeUpdate }: WorkOrderScreenProps) {
             {wo.dt_id}
           </div>
           <div className="flex items-center justify-between text-12 text-ink-secondary">
-            <span className="mono-num">{wo.action_type}</span>
+            <span title={wo.action_type}>{formatActionLabel(wo.action_type)}</span>
             <span className="mono-num">{`SC · ₹${formatCurrencyInr(wo.estimated_cost_inr)}`}</span>
           </div>
         </div>
@@ -253,9 +286,9 @@ export function WorkOrderScreen({ dtId, onModeUpdate }: WorkOrderScreenProps) {
               <span>{step}</span>
             </div>
           ))}
-          {lang === "hi" && (
-            <div className="pt-2 hairline-t mono-num text-12 text-ink-secondary">
-              PENDING_NATIVE_SPEAKER_REVIEW
+          {lang === "hi" && hindiNotice && (
+            <div className="pt-2 hairline-t mono-num text-12 text-ink-tertiary">
+              {hindiNotice}
             </div>
           )}
         </div>

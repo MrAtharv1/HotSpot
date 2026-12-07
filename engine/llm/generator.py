@@ -129,14 +129,24 @@ def _extract_decision_fields(decision_json: dict[str, Any], dt_id: str) -> dict[
     }
 
 
+_ENGLISH_ACTION_LABELS: dict[str, str] = {
+    "phase_rebalance": "balancing phases",
+    "load_transfer": "shifting feeder load",
+    "emergency_derate": "trimming peak load",
+    "cooling_service": "cleaning cooling fins",
+    "probe_oil_moisture": "testing the oil for water",
+    "probe_ct_clamp": "checking the meter with a clamp",
+    "probe_ir_thermography": "taking a thermal camera scan",
+}
+
 _HINDI_ACTION_LABELS: dict[str, str] = {
-    "phase_rebalance": "फेज री-बैलेंसिंग (R/Y/B लोड संतुलन)",
+    "phase_rebalance": "फेज बैलेंसिंग",
     "load_transfer": "फीडर लोड ट्रांसफर",
     "emergency_derate": "पीक लोड कटौती",
-    "cooling_service": "रेडिएटर/कूलिंग सर्विस",
+    "cooling_service": "रेडिएटर सफाई और कूलिंग सर्विस",
     "probe_oil_moisture": "ऑयल नमी (BDV) जांच",
-    "probe_ct_clamp": "क्लैम्प मीटर (CT) जांच",
-    "probe_ir_thermography": "थर्मल (IR) जांच",
+    "probe_ct_clamp": "क्लैम्प मीटर जांच",
+    "probe_ir_thermography": "थर्मल कैमरा जांच",
 }
 
 
@@ -154,66 +164,118 @@ def _fmt_pct(prob: float) -> str:
 
 
 def _template_work_order_english(f: dict[str, Any]) -> str:
-    if f["action_type"] == "phase_rebalance":
-        window_line = (
-            f"Complete before {f['start_h']:02d}:00 peak "
-            f"({f['start_h']:02d}:00-{f['end_h']:02d}:00 stress window, "
-            f"{f['crew_hours']:.1f} crew-h, est. Rs {f['cost_inr']:,.0f})."
+    dt_id = f["dt_id"]
+    phase = f["phase"]
+    amps = f["target_amps"]
+    act = f["action_type"]
+
+    if act == "phase_rebalance":
+        line1 = f"Pole {dt_id}: shift {amps:.1f} A off Phase {phase} to balance the load."
+        line2 = (
+            f"Finish before the {f['start_h']:02d}:00 peak "
+            f"(stress window {f['start_h']:02d}:00-{f['end_h']:02d}:00). "
+            f"Takes {f['crew_hours']:.1f} hrs, est. Rs {f['cost_inr']:,.0f}."
+        )
+    elif act == "load_transfer":
+        line1 = f"Pole {dt_id}: shift {amps:.1f} A off Phase {phase} onto the adjacent feeder."
+        line2 = (
+            f"Best done before {f['start_h']:02d}:00 peak "
+            f"({f['start_h']:02d}:00-{f['end_h']:02d}:00 heavy load). "
+            f"Takes {f['crew_hours']:.1f} hrs, est. Rs {f['cost_inr']:,.0f}."
+        )
+    elif act == "emergency_derate":
+        line1 = f"Pole {dt_id}: cut peak load by {amps:.1f} A on Phase {phase} to keep it safe."
+        line2 = (
+            f"Cover the {f['start_h']:02d}:00-{f['end_h']:02d}:00 peak window. "
+            f"Takes {f['crew_hours']:.1f} hrs, est. Rs {f['cost_inr']:,.0f}."
+        )
+    elif act == "cooling_service":
+        line1 = (
+            f"Pole {dt_id}: clean the cooling fins and tighten Phase {phase} clamps "
+            f"(ease {amps:.1f} A heat stress)."
+        )
+        line2 = (
+            f"Finish before the {f['start_h']:02d}:00 peak "
+            f"({f['start_h']:02d}:00-{f['end_h']:02d}:00 heavy load). "
+            f"Takes {f['crew_hours']:.1f} hrs, est. Rs {f['cost_inr']:,.0f}."
+        )
+    elif act == "probe_oil_moisture":
+        line1 = f"Pole {dt_id}: collect an oil sample to test for water and check Phase {phase}."
+        line2 = (
+            f"Best done before {f['start_h']:02d}:00 peak "
+            f"({f['start_h']:02d}:00-{f['end_h']:02d}:00 heavy load). "
+            f"Takes {f['crew_hours']:.1f} hrs, est. Rs {f['cost_inr']:,.0f}."
+        )
+    elif act == "probe_ct_clamp":
+        line1 = f"Pole {dt_id}: check Phase {phase} with a handheld clamp meter."
+        line2 = (
+            f"Compare reading before the {f['start_h']:02d}:00 peak "
+            f"({f['start_h']:02d}:00-{f['end_h']:02d}:00 heavy load). "
+            f"Takes {f['crew_hours']:.1f} hrs, est. Rs {f['cost_inr']:,.0f}."
         )
     else:
-        window_line = (
-            f"Window {f['start_h']:02d}:00-{f['end_h']:02d}:00 "
-            f"({f['crew_hours']:.1f} crew-h, est. Rs {f['cost_inr']:,.0f})."
+        line1 = f"Pole {dt_id}: scan the tank and Phase {phase} clamps with a thermal camera."
+        line2 = (
+            f"Scan during the {f['start_h']:02d}:00-{f['end_h']:02d}:00 load window. "
+            f"Takes {f['crew_hours']:.1f} hrs, est. Rs {f['cost_inr']:,.0f}."
         )
-    return "\n".join(
-        [
-            (
-                f"Pole/DT {f['dt_id']}: execute {f['action_type']} relieving "
-                f"Phase {f['phase']} by {f['target_amps']:.1f} A."
-            ),
-            window_line,
-            (
-                f"Target peak hot-spot <= {f['peak_hot']:.1f} C; "
-                "abort immediately if meter vs clamp diverges."
-            ),
-        ]
+
+    line3 = (
+        f"Keep hot-spot under {f['peak_hot']:.1f} C. "
+        "Stop right away if clamp meter readings do not match."
     )
+    return "\n".join([line1, line2, line3])
 
 
 def _template_work_order_hindi(f: dict[str, Any]) -> str:
-    hi_action = _HINDI_ACTION_LABELS.get(f["action_type"], f["action_type"])
-    if f["action_type"] == "phase_rebalance":
-        window_line = (
-            f"{f['start_h']:02d}:00 पीक से पहले पूरा करें "
-            f"({f['start_h']:02d}:00-{f['end_h']:02d}:00 तनाव अवधि, "
-            f"{f['crew_hours']:.1f} घंटे, अनुमानित लागत Rs {f['cost_inr']:,.0f})।"
+    dt_id = f["dt_id"]
+    phase = f["phase"]
+    amps = f["target_amps"]
+    act = f["action_type"]
+    hi_action = _HINDI_ACTION_LABELS.get(act, "जांच व लोड सुधार")
+
+    if act == "phase_rebalance":
+        line1 = f"पोल {dt_id}: फेज {phase} से {amps:.1f} A लोड हटाकर दूसरे फेज पर शिफ्ट करें।"
+        line2 = (
+            f"यह काम {f['start_h']:02d}:00 पीक से पहले पूरा कर लें "
+            f"({f['start_h']:02d}:00-{f['end_h']:02d}:00 भारी लोड रहेगा)। "
+            f"करीब {f['crew_hours']:.1f} घंटे लगेंगे, खर्च लगभग Rs {f['cost_inr']:,.0f}।"
+        )
+    elif act == "load_transfer":
+        line1 = f"पोल {dt_id}: फेज {phase} से {amps:.1f} A लोड पास वाले फीडर पर ट्रांसफर करें।"
+        line2 = (
+            f"कोशिश करें कि काम {f['start_h']:02d}:00 पीक से पहले हो जाए "
+            f"({f['start_h']:02d}:00-{f['end_h']:02d}:00 भारी लोड रहेगा)। "
+            f"करीब {f['crew_hours']:.1f} घंटे लगेंगे, खर्च लगभग Rs {f['cost_inr']:,.0f}।"
+        )
+    elif act == "emergency_derate":
+        line1 = f"पोल {dt_id}: फेज {phase} का भारी लोड {amps:.1f} A कम करें ताकि ट्रांसफार्मर सुरक्षित रहे।"
+        line2 = (
+            f"यह कटौती {f['start_h']:02d}:00-{f['end_h']:02d}:00 पीक के समय रखें। "
+            f"करीब {f['crew_hours']:.1f} घंटे लगेंगे, खर्च लगभग Rs {f['cost_inr']:,.0f}।"
         )
     else:
-        window_line = (
-            f"कार्य समय {f['start_h']:02d}:00-{f['end_h']:02d}:00 "
-            f"({f['crew_hours']:.1f} घंटे, अनुमानित लागत Rs {f['cost_inr']:,.0f})।"
+        line1 = f"पोल {dt_id}: फेज {phase} पर {hi_action} करें ({amps:.1f} A लोड जांच के साथ)।"
+        line2 = (
+            f"कोशिश करें कि काम {f['start_h']:02d}:00 पीक से पहले हो जाए "
+            f"({f['start_h']:02d}:00-{f['end_h']:02d}:00 भारी लोड रहेगा)। "
+            f"करीब {f['crew_hours']:.1f} घंटे लगेंगे, खर्च लगभग Rs {f['cost_inr']:,.0f}।"
         )
-    return "\n".join(
-        [
-            (
-                f"पोल/डीटी {f['dt_id']}: Phase {f['phase']} पर "
-                f"{f['target_amps']:.1f} A लोड कम करने हेतु {hi_action} करें।"
-            ),
-            window_line,
-            (
-                f"लक्षित हॉट-स्पॉट तापमान {f['peak_hot']:.1f} C के भीतर रखें; "
-                "क्लैम्प रीडिंग भिन्न होने पर कार्य रोकें।"
-            ),
-        ]
+
+    line3 = (
+        f"तापमान {f['peak_hot']:.1f} C से नीचे रखना है। क्लैम्प मीटर की रीडिंग अलग आए तो काम तुरंत रोक दें।"
     )
+    return "\n".join([line1, line2, line3])
 
 
 def _template_explanation(f: dict[str, Any]) -> str:
+    plain_act = _ENGLISH_ACTION_LABELS.get(f["action_type"], "adjusting the transformer")
     return (
-        f"Recommended action {f['action_type']} for {f['dt_id']} targets peak hot-spot "
-        f"{f['peak_hot']:.1f} C and reduces rollout risk by {_fmt_pct(f['risk_red'])} "
-        f"(remaining prob {_fmt_pct(f['fail_prob'])}). Estimated crew effort is "
-        f"{f['crew_hours']:.1f} hours at SCENARIO cost Rs {f['cost_inr']:,.0f}."
+        f"For {f['dt_id']}, {plain_act} keeps the hot-spot around {f['peak_hot']:.1f} C "
+        f"and cuts failure risk by {_fmt_pct(f['risk_red'])} "
+        f"(down to {_fmt_pct(f['fail_prob'])}). "
+        f"The job takes about {f['crew_hours']:.1f} hours at an estimated cost of "
+        f"Rs {f['cost_inr']:,.0f}."
     )
 
 
@@ -227,14 +289,19 @@ def generate_work_order_en(
     fields = _extract_decision_fields(decision_json, dt_id)
     fallback = _template_work_order_english(fields)
     llm = client or LLMClient()
+    source_json = json.dumps(fields["grounded_source"], default=str)
     prompt = (
-        f"Write exactly 3 concise numbered lineman work-order lines in English for {dt_id} "
-        f"using ONLY facts from JSON: {json.dumps(fields['grounded_source'], default=str)}"
+        "Write exactly 3 plain, natural English lineman instructions (one per line, no numbering, "
+        "no brackets like [EN], no snake_case IDs) as a calm substation Junior Engineer for "
+        f"{dt_id} using ONLY numbers from JSON: {source_json}"
     )
     resp = llm.complete(
         prompt=prompt,
         fallback_text=fallback,
-        system_prompt="You write factual utility field instructions. Never invent any numbers.",
+        system_prompt=(
+            "You are a calm substation Junior Engineer talking to a field lineman. "
+            "Use plain English, no snake_case codes, no bracket tags, never invent numbers."
+        ),
     )
     guard = verify_numbers_against_source(
         resp.text, fields["grounded_source"], fallback_text=fallback
@@ -256,13 +323,17 @@ def generate_work_order_hi(
     fallback = _template_work_order_hindi(fields)
     llm = client or LLMClient()
     prompt = (
-        f"Write 3 concise numbered Hindi (Devanagari, ASCII digits) lineman lines for "
-        f"{dt_id} using ONLY JSON: {json.dumps(fields['grounded_source'], default=str)}"
+        f"Write exactly 3 natural spoken North Indian DISCOM Hindi (Devanagari script with ASCII "
+        f"digits, no brackets like [HI], no stiff textbook words, no snake_case IDs) lineman "
+        f"lines for {dt_id} using ONLY JSON: {json.dumps(fields['grounded_source'], default=str)}"
     )
     resp = llm.complete(
         prompt=prompt,
         fallback_text=fallback,
-        system_prompt="You translate utility work orders to Hindi. Never invent any numbers.",
+        system_prompt=(
+            "Write everyday spoken North Indian DISCOM Hindi instructions for a field lineman. "
+            "No formal textbook words, no bracket tags, never invent any numbers."
+        ),
     )
     guard = verify_numbers_against_source(
         resp.text, fields["grounded_source"], fallback_text=fallback
@@ -284,13 +355,17 @@ def explain_recommendation(
     fallback = _template_explanation(fields)
     llm = client or LLMClient()
     prompt = (
-        f"Summarize this transformer recommendation in exactly 2 concise sentences using ONLY "
-        f"numbers present in JSON: {json.dumps(fields['grounded_source'], default=str)}"
+        f"Summarize this transformer recommendation in exactly 2 crisp plain-English sentences "
+        f"(no snake_case codes, say 'cuts failure risk by X%') using ONLY numbers in JSON: "
+        f"{json.dumps(fields['grounded_source'], default=str)}"
     )
     resp = llm.complete(
         prompt=prompt,
         fallback_text=fallback,
-        system_prompt="Summarize engineering decisions faithfully. Never fabricate numbers.",
+        system_prompt=(
+            "Summarize transformer decisions in plain operator English. "
+            "Avoid snake_case action IDs and never fabricate numbers."
+        ),
     )
     guard = verify_numbers_against_source(
         resp.text, fields["grounded_source"], fallback_text=fallback
@@ -325,12 +400,12 @@ def generate_work_order(
         "estimated_cost_inr": round(fields["cost_inr"], 2),
         "estimated_crew_hours": round(fields["crew_hours"], 2),
         "field_steps": [
-            f"[EN] {en_lines[0]}",
-            f"[EN] {en_lines[1]}",
-            f"[EN] {en_lines[2]}",
-            f"[HI | {HINDI_REVIEW_STATUS}] {hi_lines[0]}",
-            f"[HI | {HINDI_REVIEW_STATUS}] {hi_lines[1]}",
-            f"[HI | {HINDI_REVIEW_STATUS}] {hi_lines[2]}",
+            en_lines[0],
+            en_lines[1],
+            en_lines[2],
+            hi_lines[0],
+            hi_lines[1],
+            hi_lines[2],
         ],
         "safety_checks": [
             f"Summary: {explanation}",
@@ -338,7 +413,7 @@ def generate_work_order(
                 "Confirm LT feeder isolation / permit-to-work before changing "
                 "service taps or oil sampling."
             ),
-            f"Hindi template status: {HINDI_REVIEW_STATUS}.",
+            f"Hindi text status: {HINDI_REVIEW_STATUS}",
         ],
         "stop_conditions": [
             (
