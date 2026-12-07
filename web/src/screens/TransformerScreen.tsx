@@ -34,6 +34,7 @@ export function TransformerScreen({
   setActiveProbeAvailable,
 }: TransformerScreenProps) {
   const selectedTau = useAppStore((s) => s.selectedTau);
+  const tariffPreset = useAppStore((s) => s.tariffPreset);
   const rebalanceAmps = useAppStore((s) => s.rebalanceAmps);
   const probePlayedByDt = useAppStore((s) => s.probePlayedByDt);
   const playProbeForDt = useAppStore((s) => s.playProbeForDt);
@@ -68,7 +69,7 @@ export function TransformerScreen({
 
   useEffect(() => {
     let active = true;
-    getInterventionLadder(dtId, selectedTau)
+    getInterventionLadder(dtId, selectedTau, tariffPreset)
       .then((lRes) => {
         if (!active) return;
         setLadder(lRes.data);
@@ -80,7 +81,7 @@ export function TransformerScreen({
     return () => {
       active = false;
     };
-  }, [dtId, selectedTau]);
+  }, [dtId, selectedTau, tariffPreset]);
 
   useEffect(() => {
     const isEpistemic = detail?.epistemic_state === "cannot_tell_probe_needed";

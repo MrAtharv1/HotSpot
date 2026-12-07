@@ -8,6 +8,7 @@ interface ClaimProps {
   field?: "value" | "statement" | "summary";
   decimals?: number;
   suffix?: string;
+  label?: string;
 }
 
 const claimsCache: { items: ClaimRecord[] | null; promise: Promise<ClaimRecord[]> | null } = {
@@ -26,7 +27,7 @@ function loadClaimsOnce(): Promise<ClaimRecord[]> {
   return claimsCache.promise;
 }
 
-export function Claim({ id, field = "value", decimals = 2, suffix = "" }: ClaimProps) {
+export function Claim({ id, field = "value", decimals = 2, suffix = "", label }: ClaimProps) {
   const [claim, setClaim] = useState<ClaimRecord | null>(
     () => claimsCache.items?.find((c) => c.id === id) ?? null,
   );
@@ -47,7 +48,9 @@ export function Claim({ id, field = "value", decimals = 2, suffix = "" }: ClaimP
   }
 
   let displayText: string;
-  if (field === "statement") {
+  if (label) {
+    displayText = label;
+  } else if (field === "statement") {
     displayText = claim.statement;
   } else if (field === "summary") {
     displayText =

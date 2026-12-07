@@ -1,6 +1,13 @@
 """Uncertainty-aware intervention selection, fleet allocation, VOI probes, and response grids."""
 
-from engine.decide.actions import ActionSpec, DecideActionId, DecisionConfig, ProbeSpec
+from engine.decide.actions import (
+    TARIFF_PRESETS,
+    ActionSpec,
+    DecideActionId,
+    DecisionConfig,
+    ProbeSpec,
+    build_decision_config_for_tariff,
+)
 from engine.decide.allocator import (
     AllocatedUnitAction,
     AllocationObjective,
@@ -53,10 +60,12 @@ __all__ = [
     "ProbePlan",
     "ProbeSpec",
     "ResponseGridPoint",
+    "TARIFF_PRESETS",
     "TransformerResponseGrids",
     "allocate_fleet_brute_force",
     "allocate_fleet_greedy",
     "apply_discrete_phase_rebalance",
+    "build_decision_config_for_tariff",
     "build_hypothesis_bootstrap_ensemble",
     "evaluate_action_ladder",
     "plan_diagnostic_probe",

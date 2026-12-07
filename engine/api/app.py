@@ -16,7 +16,7 @@ import numpy as np
 import yaml
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from jsonschema import Draft202012Validator, FormatChecker
 from pydantic import BaseModel, Field
@@ -30,9 +30,11 @@ from engine.causal import (
 )
 from engine.decide import (
     DECIDE_ASSUMPTION_NOTICE,
+    TARIFF_PRESETS,
     ActionRecommendation,
     DecideActionId,
     DecisionConfig,
+    build_decision_config_for_tariff,
     evaluate_action_ladder,
     plan_diagnostic_probe,
     precompute_response_grids,
@@ -49,9 +51,13 @@ from engine.physics import (
 )
 from engine.telemetry import traced
 from engine.twin import (
+    LightGBMOnlyThermalModel,
     MeterInputs,
+    ZeroSensorPersistenceModel,
     ZeroSensorThermalTwin,
     clean_meter_inputs_causal,
+    evaluate_interval_metrics,
+    load_tier_a_dataset,
     make_time_blocked_split,
 )
 from engine.world import (
@@ -69,6 +75,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMAS_DIR = REPO_ROOT / "contracts" / "schemas"
 FIXTURES_DIR = REPO_ROOT / "contracts" / "fixtures"
 RESULTS_DIR = REPO_ROOT / "results"
+DATA_DIR = REPO_ROOT / "data"
 CLAIMS_PATH = REPO_ROOT / "claims.yaml"
 
 _OFFLINE_TRUTHY = frozenset({"1", "true", "yes", "on"})
@@ -91,6 +98,7 @@ class PerturbRequest(BaseModel):
     phase_skew: float = Field(default=0.15, ge=-0.45, le=0.45)
     cooling_degrade_mult: float = Field(default=1.25, ge=0.5, le=2.5)
     timeout_s: float = Field(default=5.0, ge=0.0, le=30.0)
+    tariff_preset: str = Field(default="standard_100kva")
 
 
 def _git_hash() -> str:
@@ -418,10 +426,11 @@ class _RuntimeState:
         self._detail_cache: dict[str, dict[str, Any]] = {}
         self._obs_cache: dict[str, ObservedWindow] = {}
         self._posterior_cache: dict[str, HypothesisPosterior] = {}
-        self._rec_cache: dict[tuple[str, float], ActionRecommendation] = {}
-        self._ladder_cache: dict[tuple[str, float], dict[str, Any]] = {}
+        self._rec_cache: dict[tuple[str, float, str], ActionRecommendation] = {}
+        self._ladder_cache: dict[tuple[str, float, str], dict[str, Any]] = {}
         self._grid_cache: dict[str, dict[str, Any]] = {}
         self._probe_cache: dict[str, dict[str, Any]] = {}
+        self._real_kaggle_cache: dict[str, Any] | None = None
 
     def world(self) -> HiddenWorld:
         if self.offline:
@@ -637,18 +646,28 @@ class _RuntimeState:
         self,
         dt_id: str,
         tau: float = 0.06,
+        tariff_preset: str = "standard_100kva",
     ) -> tuple[ActionRecommendation, dict[str, Any]]:
+        if tariff_preset not in TARIFF_PRESETS:
+            raise HTTPException(
+                status_code=400, detail=f"Unsupported tariff_preset: {tariff_preset!r}"
+            )
         tau_key = round(float(tau), 4)
-        cache_key = (dt_id, tau_key)
+        cache_key = (dt_id, tau_key, tariff_preset)
         if cache_key in self._ladder_cache and cache_key in self._rec_cache:
             return self._rec_cache[cache_key], self._ladder_cache[cache_key]
 
         post = self._get_posterior(dt_id)
         meter = self._meter_for_dt(dt_id, days_for_offline=5)
-        dcfg = DecisionConfig(risk_threshold_tau=tau_key, n_bootstrap=30, seed=self.seed)
+        dcfg = build_decision_config_for_tariff(
+            tariff_preset,
+            risk_threshold_tau=tau_key,
+            n_bootstrap=30,
+            seed=self.seed,
+        )
         rec = evaluate_action_ladder(dt_id=dt_id, meter_inputs=meter, posterior=post, cfg=dcfg)
 
-        if self.offline:
+        if self.offline and tariff_preset == "standard_100kva":
             fixture_ladder = _load_json(FIXTURES_DIR / "InterventionLadder.fixture.json")
             if dt_id == fixture_ladder["dt_id"] and abs(tau_key - 0.06) < 1e-6:
                 _validate_contract("InterventionLadder", fixture_ladder)
@@ -727,6 +746,181 @@ class _RuntimeState:
         self._probe_cache[dt_id] = no_probe
         return no_probe
 
+    def get_lab_real_kaggle(self) -> dict[str, Any]:
+        if self._real_kaggle_cache is not None:
+            return self._real_kaggle_cache
+
+        tv_path = RESULTS_DIR / "twin_validation.json"
+        saved_tv = _load_json(tv_path) if tv_path.exists() else {}
+        saved_abls = saved_tv.get("ablations", {})
+        saved_summary = {
+            "overall_oil": {
+                k: v["overall_oil"] for k, v in saved_abls.items() if "overall_oil" in v
+            },
+            "shift_oil": {k: v["shift_oil"] for k, v in saved_abls.items() if "shift_oil" in v},
+            "shift_slice_definition": saved_tv.get("shift_slice_definition"),
+            "split": saved_tv.get("split"),
+        }
+
+        kaggle_dir = DATA_DIR / "kaggle_iot"
+        if self.offline or not kaggle_dir.exists() or not any(kaggle_dir.glob("*.csv")):
+            payload = {
+                "provenance": "MEASURED",
+                "simulator_assumption": False,
+                "mode": "saved_figure_only",
+                "dataset_id": "kaggle_indian_iot",
+                "split_label": "Held-out test window (final 20%, never seen in training)",
+                "single_transformer_notice": (
+                    "Single instrumented Indian transformer — no fleet-wide sensor "
+                    "generalisation claimed."
+                ),
+                "summary": saved_summary,
+                "figure_url": "/results/twin_validation.svg",
+                "series": [],
+            }
+            self._real_kaggle_cache = payload
+            return payload
+
+        try:
+            ds = load_tier_a_dataset(data_dir=DATA_DIR, prefer="kaggle")
+        except Exception:  # noqa: BLE001
+            ds = None
+
+        if ds is None or ds.dataset_id != "kaggle_indian_iot":
+            payload = {
+                "provenance": "MEASURED",
+                "simulator_assumption": False,
+                "mode": "saved_figure_only",
+                "dataset_id": "kaggle_indian_iot",
+                "split_label": "Held-out test window (final 20%, never seen in training)",
+                "single_transformer_notice": (
+                    "Single instrumented Indian transformer — no fleet-wide sensor "
+                    "generalisation claimed."
+                ),
+                "summary": saved_summary,
+                "figure_url": "/results/twin_validation.svg",
+                "series": [],
+            }
+            self._real_kaggle_cache = payload
+            return payload
+
+        # Strict time-blocked 60/20/20 split: NEVER expose test slice during fit or calibration
+        split = make_time_blocked_split(len(ds.meter_inputs), train_frac=0.60, cal_frac=0.20)
+        tr_in = ds.meter_inputs.slice(split.train_slice.start, split.train_slice.stop)
+        cal_in = ds.meter_inputs.slice(split.cal_slice.start, split.cal_slice.stop)
+        te_in = ds.meter_inputs.slice(split.test_slice.start, split.test_slice.stop)
+
+        tr_oil = ds.oil_temp_c[split.train_slice]
+        cal_oil = ds.oil_temp_c[split.cal_slice]
+        te_oil = ds.oil_temp_c[split.test_slice]
+
+        m_pers = ZeroSensorPersistenceModel(alpha=0.10).fit(tr_oil, cal_oil)
+        m_lgb = LightGBMOnlyThermalModel(alpha=0.10, seed=self.seed).fit(
+            tr_in, tr_oil, cal_in, cal_oil
+        )
+        m_phys = ZeroSensorThermalTwin(residual_kind="none", alpha=0.10, seed=self.seed).fit(
+            tr_in, tr_oil, cal_in, cal_oil
+        )
+        m_hyb = ZeroSensorThermalTwin(residual_kind="ridge", alpha=0.10, seed=self.seed).fit(
+            tr_in, tr_oil, cal_in, cal_oil
+        )
+
+        cal_pred_phys = m_phys.predict(cal_in)
+        cal_pred_hyb = m_hyb.predict(cal_in)
+
+        preds = {
+            "persistence": m_pers.predict(te_in),
+            "lightgbm_only": m_lgb.predict(te_in),
+            "physics_only": m_phys.predict(
+                te_in, initial_oil_c=float(cal_pred_phys.physics_theta_o_c[-1])
+            ),
+            "physics_plus_residual": m_hyb.predict(
+                te_in, initial_oil_c=float(cal_pred_hyb.physics_theta_o_c[-1])
+            ),
+        }
+
+        secs = te_in.timestamps_utc.astype("datetime64[s]").astype(np.int64)
+        hours = (secs % 86_400) / 3600.0
+        amb_p90_tr = float(np.nanpercentile(tr_in.ambient_c, 90.0))
+        shift_mask = ((hours >= 12.0) & (hours <= 18.0)) & (te_in.ambient_c >= amb_p90_tr)
+        shift_desc = f"hot_afternoon_ambient >= train_p90 ({amb_p90_tr:.2f} C)"
+
+        overall_oil: dict[str, Any] = {}
+        shift_oil: dict[str, Any] = {}
+        for name, pred in preds.items():
+            overall_oil[name] = evaluate_interval_metrics(
+                te_oil, pred.theta_o_hat_c, pred.theta_o_lo_c, pred.theta_o_hi_c
+            )
+            shift_oil[name] = evaluate_interval_metrics(
+                te_oil[shift_mask],
+                pred.theta_o_hat_c[shift_mask],
+                pred.theta_o_lo_c[shift_mask],
+                pred.theta_o_hi_c[shift_mask],
+            )
+
+        # Pick 192-step (48h) contiguous held-out window containing hot-afternoon shift steps
+        win_len = min(192, len(te_in))
+        best_start = max(0, len(te_in) - win_len)
+        best_score = -1
+        hot_vec = shift_mask.astype(np.int64)
+        finite_vec = np.isfinite(te_oil).astype(np.int64)
+        for s_idx in range(0, len(te_in) - win_len + 1, 16):
+            if int(finite_vec[s_idx : s_idx + win_len].sum()) < win_len:
+                continue
+            sc = int(hot_vec[s_idx : s_idx + win_len].sum())
+            if sc > best_score:
+                best_score = sc
+                best_start = s_idx
+
+        series: list[dict[str, Any]] = []
+        pred_hyb = preds["physics_plus_residual"]
+        pred_phys = preds["physics_only"]
+        pred_lgb = preds["lightgbm_only"]
+        pred_pers = preds["persistence"]
+        for i in range(best_start, best_start + win_len):
+            oil_val = float(te_oil[i])
+            series.append(
+                {
+                    "timestamp_utc": _iso_utc(te_in.timestamps_utc[i]),
+                    "ambient_c": round(float(te_in.ambient_c[i]), 2),
+                    "predicted_oil_c": round(float(pred_hyb.theta_o_hat_c[i]), 2),
+                    "ci90_lo_c": round(float(pred_hyb.theta_o_lo_c[i]), 2),
+                    "ci90_hi_c": round(float(pred_hyb.theta_o_hi_c[i]), 2),
+                    "actual_masked_oil_c": round(oil_val, 2) if np.isfinite(oil_val) else None,
+                    "physics_only_oil_c": round(float(pred_phys.theta_o_hat_c[i]), 2),
+                    "lightgbm_oil_c": round(float(pred_lgb.theta_o_hat_c[i]), 2),
+                    "persistence_oil_c": round(float(pred_pers.theta_o_hat_c[i]), 2),
+                }
+            )
+
+        payload = {
+            "provenance": "MEASURED",
+            "simulator_assumption": False,
+            "mode": "live_held_out_replay",
+            "dataset_id": "kaggle_indian_iot",
+            "split_label": "Held-out test window (final 20%, never seen in training)",
+            "single_transformer_notice": (
+                "Single instrumented Indian transformer — no fleet-wide sensor "
+                "generalisation claimed."
+            ),
+            "summary": {
+                "overall_oil": overall_oil,
+                "shift_oil": shift_oil,
+                "shift_slice_definition": shift_desc,
+                "split": {
+                    "method": "contiguous_time_blocked",
+                    "n_total": len(ds.meter_inputs),
+                    "n_train": int(len(tr_oil)),
+                    "n_cal": int(len(cal_oil)),
+                    "n_test": int(len(te_oil)),
+                },
+            },
+            "figure_url": "/results/twin_validation.svg",
+            "series": series,
+        }
+        self._real_kaggle_cache = payload
+        return payload
+
 
 def create_app(
     demo_offline: bool | None = None,
@@ -798,8 +992,11 @@ def create_app(
     def get_ladder(
         dt_id: str,
         tau: float = Query(default=0.06, gt=0.0, le=1.0),
+        tariff_preset: str = Query(default="standard_100kva"),
     ) -> dict[str, Any]:
-        _rec, ladder_json = state.get_recommendation_and_ladder(dt_id, tau=tau)
+        _rec, ladder_json = state.get_recommendation_and_ladder(
+            dt_id, tau=tau, tariff_preset=tariff_preset
+        )
         return ladder_json
 
     @app.get("/grid/{dt_id}")
@@ -961,9 +1158,18 @@ def create_app(
             perturbed_meter, base_params=perturbed_params
         )
 
+        if req.tariff_preset not in TARIFF_PRESETS:
+            raise HTTPException(
+                status_code=400, detail=f"Unsupported tariff_preset: {req.tariff_preset!r}"
+            )
+        tariff_cfg = build_decision_config_for_tariff(
+            req.tariff_preset, risk_threshold_tau=0.06, n_bootstrap=10, seed=state.seed
+        )
         split = make_time_blocked_split(len(perturbed_meter), train_frac=0.60, cal_frac=0.20)
         if (time.perf_counter() - t0) > req.timeout_s:
-            _rec, cached_ladder = state.get_recommendation_and_ladder(req.dt_id, tau=0.06)
+            _rec, cached_ladder = state.get_recommendation_and_ladder(
+                req.dt_id, tau=0.06, tariff_preset=req.tariff_preset
+            )
             return {
                 "provenance": "SCENARIO",
                 "simulator_assumption": True,
@@ -987,7 +1193,9 @@ def create_app(
         pred = twin.predict(test_meter)
 
         if (time.perf_counter() - t0) > req.timeout_s:
-            _rec, cached_ladder = state.get_recommendation_and_ladder(req.dt_id, tau=0.06)
+            _rec, cached_ladder = state.get_recommendation_and_ladder(
+                req.dt_id, tau=0.06, tariff_preset=req.tariff_preset
+            )
             return {
                 "provenance": "SCENARIO",
                 "simulator_assumption": True,
@@ -1005,7 +1213,7 @@ def create_app(
             dt_id=req.dt_id,
             meter_inputs=test_meter,
             posterior=post,
-            cfg=DecisionConfig(n_bootstrap=10, seed=state.seed),
+            cfg=tariff_cfg,
             base_params=perturbed_params,
         )
         ladder_json = to_intervention_ladder_contract(
@@ -1013,7 +1221,9 @@ def create_app(
         )
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
         if elapsed_ms / 1000.0 > req.timeout_s:
-            _rec, cached_ladder = state.get_recommendation_and_ladder(req.dt_id, tau=0.06)
+            _rec, cached_ladder = state.get_recommendation_and_ladder(
+                req.dt_id, tau=0.06, tariff_preset=req.tariff_preset
+            )
             return {
                 "provenance": "SCENARIO",
                 "simulator_assumption": True,
@@ -1128,6 +1338,26 @@ def create_app(
     index_html = dist_dir / "index.html"
     if assets_dir.exists():
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="web_assets")
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def get_favicon() -> Response:
+        return Response(status_code=204)
+
+    @app.get("/lab/real-kaggle")
+    @traced("api")
+    def get_lab_real_kaggle() -> dict[str, Any]:
+        return state.get_lab_real_kaggle()
+
+    @app.get("/results/twin_validation.svg", include_in_schema=False)
+    @app.get("/twin_validation.svg", include_in_schema=False)
+    def get_twin_validation_svg() -> Any:
+        svg_path = RESULTS_DIR / "twin_validation.svg"
+        if svg_path.exists():
+            return FileResponse(svg_path, media_type="image/svg+xml")
+        pub_svg = dist_dir / "twin_validation.svg"
+        if pub_svg.exists():
+            return FileResponse(pub_svg, media_type="image/svg+xml")
+        raise HTTPException(status_code=404, detail="twin_validation.svg not found")
 
     @app.get("/")
     @app.get("/app")

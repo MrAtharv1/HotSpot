@@ -6,7 +6,15 @@ import { Claim } from "@/components/Claim";
 import { rerankLadderForTau } from "@/lib/api";
 import { formatCurrencyInr, heatColorForRisk } from "@/lib/heatColor";
 import { useAppStore } from "@/store/useAppStore";
-import type { InterventionLadder, LadderOption } from "@/types/api";
+import type { InterventionLadder, LadderOption, TariffPresetId } from "@/types/api";
+
+const TARIFF_SEGMENT_OPTIONS: ReadonlyArray<{ id: TariffPresetId; label: string }> = [
+  { id: "rural_63kva", label: "63 kVA Rural" },
+  { id: "standard_100kva", label: "100 kVA" },
+  { id: "urban_250kva", label: "250 kVA Urban" },
+];
+
+const SCENARIO_TARIFF_NOTICE = "SCENARIO tariff — not 30-seed benchmarked";
 
 interface LadderPanelProps {
   ladder: InterventionLadder;
@@ -103,6 +111,8 @@ export function LadderPanel({
 }: LadderPanelProps) {
   const selectedTau = useAppStore((s) => s.selectedTau);
   const setSelectedTau = useAppStore((s) => s.setSelectedTau);
+  const tariffPreset = useAppStore((s) => s.tariffPreset);
+  const setTariffPreset = useAppStore((s) => s.setTariffPreset);
   const selectedRungIndex = useAppStore((s) => s.selectedRungIndex);
   const setSelectedRungIndex = useAppStore((s) => s.setSelectedRungIndex);
   const setCausalDrawerOpen = useAppStore((s) => s.setCausalDrawerOpen);
@@ -139,6 +149,40 @@ export function LadderPanel({
           <Network strokeWidth={1.5} className="w-3.5 h-3.5 shrink-0" />
           <span>Causal graph</span>
         </button>
+      </div>
+
+      {/* UPFRONT DISCOM Tariff Preset Switch */}
+      <div className="space-y-1.5">
+        <div className="grid grid-cols-3 rounded-sm6 bg-bg0 hairline p-0.5 gap-1">
+          {TARIFF_SEGMENT_OPTIONS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => setTariffPreset(preset.id)}
+              className={`h-7 px-1.5 rounded-sm6 text-12 whitespace-nowrap truncate transition-colors ${
+                tariffPreset === preset.id
+                  ? "bg-bg2 border border-ink-primary text-ink-primary"
+                  : "text-ink-secondary hover:text-ink-primary"
+              }`}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+        {tariffPreset !== "standard_100kva" && (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-12 text-heat-amber px-0.5">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="mono-num px-1 rounded-sm6 bg-bg2 hairline text-ink-secondary">
+                SC
+              </span>
+              <span>{SCENARIO_TARIFF_NOTICE}</span>
+            </span>
+            <span className="inline-flex items-center gap-2 text-ink-tertiary">
+              <Claim id="discom_cost_data_pvvnl_2025" label="PVVNL Cost Book" />
+              <Claim id="discom_cost_data_msedcl_2024" label="MSEDCL Rates" />
+            </span>
+          </div>
+        )}
       </div>
 
       {/* 4 Vertical Rungs Left-to-Right: Remote, Rebalance, Treat, Replace */}

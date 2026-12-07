@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { TariffPresetId } from "@/types/api";
 
 export type AppTheme = "dark" | "light";
 export type NavSection = "landing" | "tonight" | "duel" | "proof" | "lab" | "workorder";
@@ -52,6 +53,7 @@ interface AppState {
   selectedTau: number;
   selectedRungIndex: number;
   rebalanceAmps: number;
+  tariffPreset: TariffPresetId;
   probePlayedByDt: Record<string, boolean>;
   toggleTheme: () => void;
   navigate: (path: string) => void;
@@ -66,6 +68,7 @@ interface AppState {
   setSelectedTau: (tau: number) => void;
   setSelectedRungIndex: (idx: number) => void;
   setRebalanceAmps: (amps: number) => void;
+  setTariffPreset: (preset: TariffPresetId) => void;
   playProbeForDt: (dtId: string, played?: boolean) => void;
 }
 
@@ -82,6 +85,7 @@ export const useAppStore = create<AppState>((set) => ({
   selectedTau: 0.06,
   selectedRungIndex: 1,
   rebalanceAmps: 0,
+  tariffPreset: "standard_100kva",
   probePlayedByDt: {},
 
   toggleTheme: () =>
@@ -124,6 +128,7 @@ export const useAppStore = create<AppState>((set) => ({
   setSelectedTau: (tau: number) => set({ selectedTau: tau }),
   setSelectedRungIndex: (idx: number) => set({ selectedRungIndex: idx }),
   setRebalanceAmps: (amps: number) => set({ rebalanceAmps: amps }),
+  setTariffPreset: (preset: TariffPresetId) => set({ tariffPreset: preset }),
   playProbeForDt: (dtId: string, played = true) =>
     set((s) => ({
       probePlayedByDt: { ...s.probePlayedByDt, [dtId]: played },

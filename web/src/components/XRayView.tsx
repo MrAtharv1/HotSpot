@@ -2,6 +2,7 @@ import { scaleLinear } from "d3-scale";
 import { area, curveMonotoneX, line } from "d3-shape";
 import { ArrowLeft, GripHorizontal } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { PhoneWorkOrderDialog } from "@/components/PhoneWorkOrderDialog";
 import { heatColorForRisk, heatColorForTemp, formatCurrencyInr } from "@/lib/heatColor";
 import { useAppStore } from "@/store/useAppStore";
 import type {
@@ -318,6 +319,9 @@ export function XRayView({ detail, grids, ladder, probePlayed }: XRayViewProps) 
             <div className="mono-num text-20 font-medium" style={{ color: liveRiskColor }}>
               {`${(baseRisk * 100).toFixed(2)}%`}
             </div>
+          </div>
+          <div className="pl-2">
+            <PhoneWorkOrderDialog dtId={detail.dt_id} />
           </div>
         </div>
       </div>

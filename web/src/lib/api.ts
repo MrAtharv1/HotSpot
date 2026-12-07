@@ -10,7 +10,9 @@ import type {
   LadderOption,
   PerturbResponse,
   ProbeResult,
+  RealKaggleResponse,
   RolloutResponse,
+  TariffPresetId,
   TransformerDetail,
   TransformerResponseGrids,
   WorkOrder,
@@ -201,22 +203,72 @@ export async function getTransformerDetail(
   }
 }
 
+const TARIFF_PRESET_COST_MAP: Record<
+  TariffPresetId,
+  {
+    emergency_derate: number;
+    load_transfer: number;
+    phase_rebalance: number;
+    oil_filtration_drying: number;
+    transformer_swap: number;
+  } | null
+> = {
+  standard_100kva: null,
+  rural_63kva: {
+    emergency_derate: 1200,
+    load_transfer: 6500,
+    phase_rebalance: 4500,
+    oil_filtration_drying: 32000,
+    transformer_swap: 170000,
+  },
+  urban_250kva: {
+    emergency_derate: 4500,
+    load_transfer: 4000,
+    phase_rebalance: 3000,
+    oil_filtration_drying: 68000,
+    transformer_swap: 652000,
+  },
+};
+
+function applyTariffPresetToOptions(
+  options: LadderOption[],
+  tariffPreset: TariffPresetId,
+): LadderOption[] {
+  const costs = TARIFF_PRESET_COST_MAP[tariffPreset];
+  if (!costs) return options;
+  return options.map((opt) => {
+    if (opt.action === "emergency_derate") return { ...opt, cost_inr: costs.emergency_derate };
+    if (opt.action === "load_transfer") return { ...opt, cost_inr: costs.load_transfer };
+    if (opt.action === "phase_rebalance") return { ...opt, cost_inr: costs.phase_rebalance };
+    if (opt.action === "cooling_service") {
+      if (opt.cost_inr >= 100000) return { ...opt, cost_inr: costs.transformer_swap };
+      if (opt.cost_inr >= 10000) return { ...opt, cost_inr: costs.oil_filtration_drying };
+    }
+    return opt;
+  });
+}
+
 export async function getInterventionLadder(
   dtId: string,
   tau = 0.06,
+  tariffPreset: TariffPresetId = "standard_100kva",
 ): Promise<{ data: InterventionLadder; mode: DataSourceMode }> {
   try {
     const data = await fetchJsonWithTimeout<InterventionLadder>(
-      `/ladder/${encodeURIComponent(dtId)}?tau=${tau.toFixed(3)}`,
+      `/ladder/${encodeURIComponent(dtId)}?tau=${tau.toFixed(3)}&tariff_preset=${encodeURIComponent(tariffPreset)}`,
     );
     return { data, mode: "live" };
   } catch {
     resolvedMode = "offline";
     const base = (await synthesizeUnitFromFleetRow(dtId)).ladder;
-    const ranked = rerankLadderForTau(base, tau);
+    const adjusted = {
+      ...base,
+      options: applyTariffPresetToOptions(base.options, tariffPreset),
+    };
+    const ranked = rerankLadderForTau(adjusted, tau);
     return {
       data: {
-        ...base,
+        ...adjusted,
         recommended_action: ranked.recommended,
         options: ranked.options.map((o, idx) => ({ ...o, rank: idx + 1 })),
       },
@@ -465,14 +517,16 @@ export async function postPerturb(req: {
   phase_skew: number;
   cooling_degrade_mult: number;
   timeout_s: number;
+  tariff_preset?: TariffPresetId;
 }): Promise<{ data: PerturbResponse; mode: DataSourceMode }> {
+  const tariffPreset: TariffPresetId = req.tariff_preset ?? "standard_100kva";
   try {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), Math.max(2000, req.timeout_s * 1000 + 2000));
     const resp = await fetch(`${API_BASE}/perturb`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(req),
+      body: JSON.stringify({ ...req, tariff_preset: tariffPreset }),
       signal: controller.signal,
     });
     window.clearTimeout(timer);
@@ -484,7 +538,14 @@ export async function postPerturb(req: {
     resolvedMode = "offline";
     const t0 = performance.now();
     const unit = await synthesizeUnitFromFleetRow(req.dt_id);
+    const tariffOptions = applyTariffPresetToOptions(unit.ladder.options, tariffPreset);
     if (req.timeout_s <= 0) {
+      const ranked = rerankLadderForTau({ ...unit.ladder, options: tariffOptions }, 0.06);
+      const fallbackLadder: InterventionLadder = {
+        ...unit.ladder,
+        recommended_action: ranked.recommended,
+        options: ranked.options.map((o, idx) => ({ ...o, rank: idx + 1 })),
+      };
       return {
         data: {
           provenance: "SCENARIO",
@@ -494,8 +555,8 @@ export async function postPerturb(req: {
           fallback_used: true,
           fallback_reason: "timeout_s <= 0.0; returned nearest cached scenario.",
           refit_ms: Number((performance.now() - t0).toFixed(3)),
-          perturbed_peak_hotspot_c: unit.ladder.options[0]?.expected_peak_hotspot_c ?? 110,
-          ladder: unit.ladder,
+          perturbed_peak_hotspot_c: fallbackLadder.options[0]?.expected_peak_hotspot_c ?? 110,
+          ladder: fallbackLadder,
         },
         mode: "offline",
       };
@@ -505,7 +566,7 @@ export async function postPerturb(req: {
       req.heatwave_delta_c * 1.08 +
       req.phase_skew * 36.0 +
       (req.cooling_degrade_mult - 1.0) * 28.0;
-    const perturbedOptions = unit.ladder.options.map((opt) => {
+    const perturbedOptions = tariffOptions.map((opt) => {
       const nextPeak = Number((opt.expected_peak_hotspot_c + tempBump).toFixed(2));
       const riskScale = Math.min(3.5, Math.exp(tempBump / 22.0));
       const nextProb = Number(Math.min(0.95, opt.expected_failure_prob * riskScale).toFixed(6));
@@ -544,4 +605,63 @@ export async function postPerturb(req: {
 
 export function getCausalGraph(): CausalGraph {
   return offlineCausalGraph;
+}
+
+export async function getLabRealKaggle(): Promise<{
+  data: RealKaggleResponse;
+  mode: DataSourceMode;
+}> {
+  try {
+    const data = await fetchJsonWithTimeout<RealKaggleResponse>("/lab/real-kaggle", 15000);
+    return {
+      data: {
+        ...data,
+        figure_url: data.figure_url.startsWith("http")
+          ? data.figure_url
+          : `${API_BASE}${data.figure_url}`,
+      },
+      mode: "live",
+    };
+  } catch {
+    resolvedMode = "offline";
+    const m = await import("@/data/results/twin_validation.json");
+    const tv = m.default as unknown as {
+      dataset_id?: string;
+      shift_slice_definition?: string;
+      split?: RealKaggleResponse["summary"]["split"];
+      ablations: Record<
+        string,
+        {
+          overall_oil: RealKaggleResponse["summary"]["overall_oil"][string];
+          shift_oil: RealKaggleResponse["summary"]["shift_oil"][string];
+        }
+      >;
+    };
+    const overall_oil: RealKaggleResponse["summary"]["overall_oil"] = {};
+    const shift_oil: RealKaggleResponse["summary"]["shift_oil"] = {};
+    for (const [k, v] of Object.entries(tv.ablations ?? {})) {
+      if (v.overall_oil) overall_oil[k] = v.overall_oil;
+      if (v.shift_oil) shift_oil[k] = v.shift_oil;
+    }
+    return {
+      data: {
+        provenance: "MEASURED",
+        simulator_assumption: false,
+        mode: "saved_figure_only",
+        dataset_id: tv.dataset_id ?? "kaggle_indian_iot",
+        split_label: "Held-out test window (final 20%, never seen in training)",
+        single_transformer_notice:
+          "Single instrumented Indian transformer — no fleet-wide sensor generalisation claimed.",
+        summary: {
+          overall_oil,
+          shift_oil,
+          shift_slice_definition: tv.shift_slice_definition ?? null,
+          split: tv.split ?? null,
+        },
+        figure_url: "/twin_validation.svg",
+        series: [],
+      },
+      mode: "offline",
+    };
+  }
 }

@@ -243,3 +243,70 @@ class DecisionConfig:
                 outcomes=("oil_dry_normal", "oil_wet_elevated"),
             ),
         )
+
+
+TARIFF_PRESETS: dict[str, dict[str, Any]] = {
+    "rural_63kva": {
+        "label": "63 kVA Rural",
+        "provenance": "SCENARIO",
+        "claim_ids": ("discom_cost_data_msedcl_2024", "discom_cost_data_pvvnl_2025"),
+        "failure_cost_inr": 260_000.0,
+        "cost_transformer_swap_inr": 170_000.0,
+        "cost_oil_filtration_drying_inr": 32_000.0,
+        "cost_phase_rebalance_inr": 4_500.0,
+        "cost_feeder_load_transfer_inr": 6_500.0,
+        "cost_partial_curtailment_inr": 1_200.0,
+        "cost_probe_oil_bdv_inr": 3_000.0,
+    },
+    "standard_100kva": {
+        "label": "100 kVA",
+        "provenance": "SCENARIO",
+        "claim_ids": ("contrast_rebalance_vs_swap",),
+    },
+    "urban_250kva": {
+        "label": "250 kVA Urban",
+        "provenance": "SCENARIO",
+        "claim_ids": ("discom_cost_data_pvvnl_2025", "discom_cost_data_msedcl_2024"),
+        "failure_cost_inr": 950_000.0,
+        "cost_transformer_swap_inr": 652_000.0,
+        "cost_oil_filtration_drying_inr": 68_000.0,
+        "cost_phase_rebalance_inr": 3_000.0,
+        "cost_feeder_load_transfer_inr": 4_000.0,
+        "cost_partial_curtailment_inr": 4_500.0,
+        "cost_probe_oil_bdv_inr": 2_500.0,
+    },
+}
+
+
+def build_decision_config_for_tariff(
+    tariff_preset: str = "standard_100kva",
+    *,
+    risk_threshold_tau: float = 0.06,
+    n_bootstrap: int = 30,
+    seed: int = 42,
+) -> DecisionConfig:
+    """Return DecisionConfig matching the chosen DISCOM rating/tariff preset.
+
+    ``standard_100kva`` returns exact unchanged DecisionConfig defaults used by
+    results/benchmark.json.
+    """
+    if tariff_preset not in TARIFF_PRESETS:
+        raise ValueError(f"Unsupported tariff_preset {tariff_preset!r}")
+    base = DecisionConfig(
+        risk_threshold_tau=risk_threshold_tau,
+        n_bootstrap=n_bootstrap,
+        seed=seed,
+    )
+    if tariff_preset == "standard_100kva":
+        return base
+    preset = TARIFF_PRESETS[tariff_preset]
+    return dataclasses.replace(
+        base,
+        failure_cost_inr=float(preset["failure_cost_inr"]),
+        cost_transformer_swap_inr=float(preset["cost_transformer_swap_inr"]),
+        cost_oil_filtration_drying_inr=float(preset["cost_oil_filtration_drying_inr"]),
+        cost_phase_rebalance_inr=float(preset["cost_phase_rebalance_inr"]),
+        cost_feeder_load_transfer_inr=float(preset["cost_feeder_load_transfer_inr"]),
+        cost_partial_curtailment_inr=float(preset["cost_partial_curtailment_inr"]),
+        cost_probe_oil_bdv_inr=float(preset["cost_probe_oil_bdv_inr"]),
+    )

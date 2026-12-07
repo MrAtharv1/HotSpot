@@ -350,3 +350,48 @@ export interface BenchmarkResponse {
 }
 
 export type DataSourceMode = "live" | "offline";
+
+export type TariffPresetId = "rural_63kva" | "standard_100kva" | "urban_250kva";
+
+export interface RealKaggleMetric {
+  n_eval: number;
+  rmse_c: number;
+  mae_c: number;
+  coverage: number;
+  mean_width_c: number;
+}
+
+export interface RealKaggleSeriesPoint {
+  timestamp_utc: string;
+  ambient_c: number;
+  predicted_oil_c: number;
+  ci90_lo_c: number;
+  ci90_hi_c: number;
+  actual_masked_oil_c: number | null;
+  physics_only_oil_c: number;
+  lightgbm_oil_c: number;
+  persistence_oil_c: number;
+}
+
+export interface RealKaggleResponse {
+  provenance: "MEASURED";
+  simulator_assumption: false;
+  mode: "live_held_out_replay" | "saved_figure_only";
+  dataset_id: string;
+  split_label: string;
+  single_transformer_notice: string;
+  summary: {
+    overall_oil: Record<string, RealKaggleMetric>;
+    shift_oil: Record<string, RealKaggleMetric>;
+    shift_slice_definition?: string | null;
+    split?: {
+      method: string;
+      n_total: number;
+      n_train: number;
+      n_cal: number;
+      n_test: number;
+    } | null;
+  };
+  figure_url: string;
+  series: RealKaggleSeriesPoint[];
+}

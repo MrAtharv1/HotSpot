@@ -223,3 +223,74 @@ def test_rollout_determinism_and_perturb_timeout_fallback() -> None:
     ).json()
     assert fb_res["fallback_used"] is True
     _validate("InterventionLadder", fb_res["ladder"])
+
+
+def test_favicon_returns_204() -> None:
+    client = TestClient(create_app(demo_offline=True, seed=42))
+    resp = client.get("/favicon.ico")
+    assert resp.status_code == 204
+
+
+def test_lab_real_kaggle_held_out_and_offline_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Live check when real data/kaggle_iot is available locally
+    live_client = TestClient(create_app(demo_offline=False, seed=42, n_transformers=8, n_days=10))
+    res_live = live_client.get("/lab/real-kaggle")
+    assert res_live.status_code == 200
+    body_live = res_live.json()
+    assert body_live["provenance"] == "MEASURED"
+    assert body_live["simulator_assumption"] is False
+    if Path("data/kaggle_iot").exists() and any(Path("data/kaggle_iot").glob("*.csv")):
+        assert body_live["mode"] == "live_held_out_replay"
+        assert len(body_live["series"]) == 192
+        # Confirm strictly held-out final 20% window vs load_tier_a_dataset
+        from engine.twin import load_tier_a_dataset, make_time_blocked_split
+
+        ds = load_tier_a_dataset(Path("data"), prefer="kaggle")
+        split = make_time_blocked_split(len(ds.meter_inputs), train_frac=0.60, cal_frac=0.20)
+        cutoff_iso = str(
+            np.datetime_as_string(ds.meter_inputs.timestamps_utc[split.test_slice.start], unit="s")
+        )
+        assert body_live["series"][0]["timestamp_utc"].rstrip("Z") >= cutoff_iso
+    else:
+        assert body_live["mode"] == "saved_figure_only"
+        assert body_live["series"] == []
+
+    # Offline parity check: zero raw series, figure endpoint reachable
+    monkeypatch.setenv("DEMO_OFFLINE", "1")
+    off_client = TestClient(create_app(demo_offline=None, seed=42))
+    res_off = off_client.get("/lab/real-kaggle")
+    assert res_off.status_code == 200
+    body_off = res_off.json()
+    assert body_off["mode"] == "saved_figure_only"
+    assert body_off["series"] == []
+    assert body_off["figure_url"] == "/results/twin_validation.svg"
+    assert set(body_off["summary"]["overall_oil"].keys()) == {
+        "persistence",
+        "lightgbm_only",
+        "physics_only",
+        "physics_plus_residual",
+    }
+    svg_resp = off_client.get("/results/twin_validation.svg")
+    assert svg_resp.status_code == 200
+    assert "image/svg+xml" in svg_resp.headers["content-type"]
+
+
+def test_ladder_tariff_presets_validate_frozen_schema() -> None:
+    expected_swap = {
+        "rural_63kva": 170_000.0,
+        "standard_100kva": 320_000.0,
+        "urban_250kva": 652_000.0,
+    }
+    for offline in (False, True):
+        client = TestClient(create_app(demo_offline=offline, seed=42, n_transformers=24, n_days=30))
+        for preset, exp_swap in expected_swap.items():
+            tau_q = "0.05" if (offline and preset == "standard_100kva") else "0.06"
+            resp = client.get(f"/ladder/DT-SCEN-SHAP?tau={tau_q}&tariff_preset={preset}")
+            assert resp.status_code == 200
+            payload = resp.json()
+            _validate("InterventionLadder", payload)
+            max_cost = max(opt["cost_inr"] for opt in payload["options"])
+            assert max_cost == exp_swap
+
+        bad = client.get("/ladder/DT-SCEN-SHAP?tau=0.06&tariff_preset=bogus")
+        assert bad.status_code == 400
