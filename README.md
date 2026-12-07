@@ -64,6 +64,6 @@ Smart Meter (I_R, I_Y, I_B, I_n) + Weather (T_amb)
 
 1. **No Field Trial:** No utility pilot, SCADA integration, or live field deployment exists.
 2. **Single-Transformer Sensor Scope:** Real-sensor thermal validation covers one Indian Kaggle IoT unit (`WTI` column is a degenerate `0/1` flag, so hot-spot bounds propagate calibrated oil uncertainty + physics gradient). No fleet-wide real temperature generalisation is claimed.
-3. **Unidentifiable Meter Faults (`Truth Rule 7`):** Meter data alone cannot separate wet paper insulation (`moisture`), poor prior rewinding, or theft. The engine explicitly outputs `cannot_tell` and proposes a probe (`₹2,500` oil moisture check, `₹800` CT clamp check, or IR thermography).
+3. **Unidentifiable Meter Faults (`Truth Rule 7`):** Meter data alone cannot separate wet paper insulation (`moisture`), poor prior rewinding, or theft. The engine explicitly outputs `cannot_tell` and proposes a probe (`₹2,500` oil moisture check, `₹800` curtailment-step / `₹1,200` CT clamp check, or IR thermography).
 4. **Counterfactual & Structural Assumptions:** Intervention responses and hazard slopes are bounded by IEC 60076-7 thermal dynamics, conformal exchangeability approximations, and logged simulator assumptions in [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md).
 5. **Known Losses:** Hotspot losses across scenarios and ablations are logged automatically in `results/benchmark.json["where_we_lose"]` and displayed in `/app/proof`.

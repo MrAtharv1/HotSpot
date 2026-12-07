@@ -115,6 +115,22 @@ claims:
     assumptions:
       - "Secondary corroboration: https://solarquarter.com/2025/11/18/cea-pushes-for-standardization-to-reduce-1-3-million-distribution-transformer-failures-nationwide/"
 
+  - id: discom_cost_data_pvvnl_2025
+    provenance: SOURCED
+    statement: "UP DISCOM (PVVNL) Cost Data Book 2025-26 publishes capital equipment & substation installation rates used as external calibration anchors."
+    url: "https://pvvnl.org/en/20/50/Cost-Data-Book"
+    retrieved_at: "2026-12-08"
+    assumptions:
+      - "PVVNL Cost Data Book covers capital equipment & substation erection; internal crew-hour & outage penalty parameters remain SCENARIO."
+
+  - id: discom_cost_data_msedcl_2024
+    provenance: SOURCED
+    statement: "MSEDCL Cost Data 2024-25 publishes distribution transformer augmentation benchmarks (including 63->100 kVA and 100->200 kVA upgrades)."
+    url: "https://www.mahadiscom.in/supplier/wp-content/uploads/2024/11/Activity_Rates.pdf"
+    retrieved_at: "2026-12-08"
+    assumptions:
+      - "MSEDCL Cost Data 2024-25 Activity Rates cover DTR augmentation capital benchmarks; internal crew-hour & outage penalties remain SCENARIO."
+
   # --- SCENARIO (arithmetic & cost assumptions — ALWAYS shown with assumptions) ---
   - id: scale_india_dt_failures_cadence
     provenance: SCENARIO
