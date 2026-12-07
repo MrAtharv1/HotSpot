@@ -1,0 +1,49 @@
+[project]
+name = "causaltwin"
+version = "0.1.0"
+description = "HOTSPOT (CausalTwin) — physics-grounded causal digital twin for Indian distribution transformers"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.13",
+    "pandas>=2.2",
+    "scikit-learn>=1.5",
+    "lightgbm>=4.3",
+    "shap>=0.45",
+    "tigramite>=5.2",
+    "causal-learn>=0.1.3.8",
+    "fastapi>=0.111",
+    "uvicorn>=0.30",
+    "pyyaml>=6.0",
+    "requests>=2.32",
+    "jsonschema>=4.22",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2",
+    "ruff>=0.5",
+]
+extras = [
+    "dowhy>=0.11",
+    "mapie>=0.8",
+    "kaggle>=1.6",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["engine"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["engine/tests"]
+addopts = "-q"

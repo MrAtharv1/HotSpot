@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hotspot.local/contracts/v1.0.0/WorkOrder.schema.json",
+  "title": "WorkOrder",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "provenance",
+    "simulator_assumption",
+    "work_order_id",
+    "dt_id",
+    "created_utc",
+    "action_type",
+    "priority",
+    "reversible",
+    "estimated_cost_inr",
+    "estimated_crew_hours",
+    "field_steps",
+    "safety_checks",
+    "stop_conditions",
+    "claim_ids"
+  ],
+  "properties": {
+    "contract_version": { "const": "1.0.0" },
+    "provenance": { "enum": ["MEASURED", "SCENARIO"] },
+    "simulator_assumption": { "type": "boolean" },
+    "work_order_id": { "type": "string", "minLength": 3 },
+    "dt_id": { "type": "string", "minLength": 1 },
+    "created_utc": { "type": "string", "format": "date-time" },
+    "action_type": {
+      "enum": [
+        "phase_rebalance",
+        "load_transfer",
+        "cooling_service",
+        "emergency_derate",
+        "probe_oil_moisture",
+        "probe_ct_clamp",
+        "probe_ir_thermography"
+      ]
+    },
+    "priority": { "enum": ["routine", "elevated", "urgent", "diagnostic_probe"] },
+    "reversible": { "type": "boolean" },
+    "estimated_cost_inr": { "type": "number", "minimum": 0 },
+    "estimated_crew_hours": { "type": "number", "minimum": 0 },
+    "field_steps": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "safety_checks": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "stop_conditions": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "claim_ids": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+  }
+}

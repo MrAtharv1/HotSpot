@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hotspot.local/contracts/v1.0.0/FleetSnapshot.schema.json",
+  "title": "FleetSnapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "provenance",
+    "simulator_assumption",
+    "git_hash",
+    "seed",
+    "generated_utc",
+    "fleet_size",
+    "window_days",
+    "baseline_annual_failure_rate_target",
+    "transformers"
+  ],
+  "properties": {
+    "contract_version": { "const": "1.0.0" },
+    "provenance": { "enum": ["MEASURED", "SOURCED", "SCENARIO", "VISION"] },
+    "simulator_assumption": { "type": "boolean" },
+    "git_hash": { "type": "string", "minLength": 1 },
+    "seed": { "type": "integer" },
+    "generated_utc": { "type": "string", "format": "date-time" },
+    "fleet_size": { "type": "integer", "minimum": 1 },
+    "window_days": { "type": "integer", "minimum": 1 },
+    "baseline_annual_failure_rate_target": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+    "transformers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "dt_id",
+          "rated_kva",
+          "install_year",
+          "peak_observed_pu",
+          "phase_imbalance_ratio",
+          "inferred_hotspot_c",
+          "hotspot_ci90_low_c",
+          "hotspot_ci90_high_c",
+          "risk_status",
+          "epistemic_state",
+          "dropout_pct"
+        ],
+        "properties": {
+          "dt_id": { "type": "string", "minLength": 1 },
+          "scenario_tag": { "type": ["string", "null"] },
+          "rated_kva": { "type": "number", "exclusiveMinimum": 0 },
+          "install_year": { "type": "integer", "minimum": 1970, "maximum": 2030 },
+          "peak_observed_pu": { "type": "number", "minimum": 0 },
+          "phase_imbalance_ratio": { "type": "number", "minimum": 0 },
+          "inferred_hotspot_c": { "type": "number" },
+          "hotspot_ci90_low_c": { "type": "number" },
+          "hotspot_ci90_high_c": { "type": "number" },
+          "risk_status": { "enum": ["normal", "watch", "high_risk", "cannot_tell"] },
+          "epistemic_state": { "enum": ["identifiable", "cannot_tell_probe_needed"] },
+          "dropout_pct": { "type": "number", "minimum": 0, "maximum": 100 }
+        }
+      }
+    }
+  }
+}

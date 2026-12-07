@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hotspot.local/contracts/v1.0.0/Claim.schema.json",
+  "title": "Claim",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "id", "provenance", "statement"],
+  "properties": {
+    "contract_version": { "const": "1.0.0" },
+    "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "provenance": { "enum": ["MEASURED", "SOURCED", "SCENARIO", "VISION"] },
+    "statement": { "type": "string", "minLength": 5 },
+    "value": { "type": ["number", "string", "null"] },
+    "unit": { "type": ["string", "null"] },
+    "source_result_file": { "type": ["string", "null"] },
+    "url": { "type": ["string", "null"] },
+    "retrieved_at": { "type": ["string", "null"] },
+    "assumptions": { "type": "array", "items": { "type": "string" } },
+    "simulator_assumption": { "type": "boolean" }
+  }
+}

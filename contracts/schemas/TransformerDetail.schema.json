@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hotspot.local/contracts/v1.0.0/TransformerDetail.schema.json",
+  "title": "TransformerDetail",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "provenance",
+    "simulator_assumption",
+    "git_hash",
+    "seed",
+    "dt_id",
+    "rated_kva",
+    "install_year",
+    "rated_v_ll",
+    "dt_min",
+    "epistemic_state",
+    "cannot_tell_reasons",
+    "data_quality",
+    "series"
+  ],
+  "properties": {
+    "contract_version": { "const": "1.0.0" },
+    "provenance": { "enum": ["MEASURED", "SOURCED", "SCENARIO", "VISION"] },
+    "simulator_assumption": { "type": "boolean" },
+    "git_hash": { "type": "string", "minLength": 1 },
+    "seed": { "type": "integer" },
+    "dt_id": { "type": "string", "minLength": 1 },
+    "rated_kva": { "type": "number", "exclusiveMinimum": 0 },
+    "install_year": { "type": "integer" },
+    "rated_v_ll": { "type": "number", "exclusiveMinimum": 0 },
+    "dt_min": { "type": "number", "exclusiveMinimum": 0 },
+    "epistemic_state": { "enum": ["identifiable", "cannot_tell_probe_needed"] },
+    "cannot_tell_reasons": { "type": "array", "items": { "type": "string" } },
+    "data_quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dropout_pct", "backfill_pct"],
+      "properties": {
+        "dropout_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "backfill_pct": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "series": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "timestamp_utc",
+          "i_r_a",
+          "i_y_a",
+          "i_b_a",
+          "i_n_a",
+          "ambient_c",
+          "inferred_top_oil_c",
+          "inferred_hotspot_c",
+          "hotspot_ci90_low_c",
+          "hotspot_ci90_high_c",
+          "is_dropout"
+        ],
+        "properties": {
+          "timestamp_utc": { "type": "string", "format": "date-time" },
+          "i_r_a": { "type": ["number", "null"] },
+          "i_y_a": { "type": ["number", "null"] },
+          "i_b_a": { "type": ["number", "null"] },
+          "i_n_a": { "type": ["number", "null"] },
+          "ambient_c": { "type": "number" },
+          "inferred_top_oil_c": { "type": "number" },
+          "inferred_hotspot_c": { "type": "number" },
+          "hotspot_ci90_low_c": { "type": "number" },
+          "hotspot_ci90_high_c": { "type": "number" },
+          "is_dropout": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

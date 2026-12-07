@@ -1,0 +1,18 @@
+{
+  "contract_version": "1.0.0",
+  "provenance": "SCENARIO",
+  "simulator_assumption": true,
+  "git_hash": "uncommitted",
+  "seed": 42,
+  "dt_id": "DT-SCEN-MOISTURE",
+  "status": "cannot_tell",
+  "competing_hypotheses": [
+    "Healthy dry-paper unit operating safely within thermal limits",
+    "Elevated paper moisture or poor prior rewind elevating bubble-onset hazard invisibly"
+  ],
+  "why_meter_cannot_separate": "Smart-meter currents, voltages, and ambient weather cannot observe internal paper moisture or past rewinding quality when electrical load stays moderate.",
+  "proposed_probe": "probe_oil_moisture",
+  "estimated_cost_inr": 2500.0,
+  "estimated_crew_hours": 1.5,
+  "decision_rule_after_probe": "If measured paper moisture >= 2.2%, schedule oil dry-out/filtration and peak derating; otherwise keep unit on routine monitoring."
+}

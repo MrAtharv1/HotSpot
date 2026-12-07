@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hotspot.local/contracts/v1.0.0/InterventionLadder.schema.json",
+  "title": "InterventionLadder",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "provenance",
+    "simulator_assumption",
+    "assumption_notice",
+    "git_hash",
+    "seed",
+    "dt_id",
+    "recommended_action",
+    "options"
+  ],
+  "properties": {
+    "contract_version": { "const": "1.0.0" },
+    "provenance": { "enum": ["MEASURED", "SCENARIO"] },
+    "simulator_assumption": { "const": true },
+    "assumption_notice": { "type": "string", "minLength": 10 },
+    "git_hash": { "type": "string", "minLength": 1 },
+    "seed": { "type": "integer" },
+    "dt_id": { "type": "string", "minLength": 1 },
+    "recommended_action": { "type": "string", "minLength": 1 },
+    "options": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rank",
+          "action",
+          "reversible",
+          "cost_inr",
+          "crew_hours",
+          "expected_peak_hotspot_c",
+          "expected_failure_prob",
+          "failure_risk_reduction",
+          "risk_reduction_ci90",
+          "rationale"
+        ],
+        "properties": {
+          "rank": { "type": "integer", "minimum": 1 },
+          "action": {
+            "enum": [
+              "no_action",
+              "phase_rebalance",
+              "load_transfer",
+              "cooling_service",
+              "emergency_derate",
+              "probe_oil_moisture",
+              "probe_ct_clamp",
+              "probe_ir_thermography"
+            ]
+          },
+          "reversible": { "type": "boolean" },
+          "cost_inr": { "type": "number", "minimum": 0 },
+          "crew_hours": { "type": "number", "minimum": 0 },
+          "expected_peak_hotspot_c": { "type": "number" },
+          "expected_failure_prob": { "type": "number", "minimum": 0, "maximum": 1 },
+          "failure_risk_reduction": { "type": "number", "minimum": -1, "maximum": 1 },
+          "risk_reduction_ci90": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "number" }
+          },
+          "rationale": { "type": "string", "minLength": 5 }
+        }
+      }
+    }
+  }
+}

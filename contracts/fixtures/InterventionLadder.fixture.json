@@ -1,0 +1,72 @@
+{
+  "contract_version": "1.0.0",
+  "provenance": "MEASURED",
+  "simulator_assumption": true,
+  "assumption_notice": "SIMULATOR ASSUMPTION: hidden latents, failure hazard, and counterfactual outcomes are synthetic world-model assumptions, not field-proven utility measurements.",
+  "git_hash": "uncommitted",
+  "seed": 42,
+  "dt_id": "DT-SCEN-SHAP",
+  "recommended_action": "phase_rebalance",
+  "options": [
+    {
+      "rank": 1,
+      "action": "phase_rebalance",
+      "reversible": true,
+      "cost_inr": 3500.0,
+      "crew_hours": 3.0,
+      "expected_peak_hotspot_c": 95.69,
+      "expected_failure_prob": 0.000683,
+      "failure_risk_reduction": 0.079268,
+      "risk_reduction_ci90": [
+        0.064268,
+        0.094268
+      ],
+      "rationale": "Rebalance overloaded R-phase drops across Y/B phases."
+    },
+    {
+      "rank": 2,
+      "action": "load_transfer",
+      "reversible": true,
+      "cost_inr": 6000.0,
+      "crew_hours": 4.0,
+      "expected_peak_hotspot_c": 115.63,
+      "expected_failure_prob": 0.003851,
+      "failure_risk_reduction": 0.076101,
+      "risk_reduction_ci90": [
+        0.061101,
+        0.091101
+      ],
+      "rationale": "Transfer 22% downstream LT load to adjacent feeder."
+    },
+    {
+      "rank": 3,
+      "action": "emergency_derate",
+      "reversible": true,
+      "cost_inr": 18000.0,
+      "crew_hours": 2.0,
+      "expected_peak_hotspot_c": 120.88,
+      "expected_failure_prob": 0.002967,
+      "failure_risk_reduction": 0.076985,
+      "risk_reduction_ci90": [
+        0.061985,
+        0.091985
+      ],
+      "rationale": "Shed 30% afternoon/evening peak load."
+    },
+    {
+      "rank": 4,
+      "action": "no_action",
+      "reversible": true,
+      "cost_inr": 0.0,
+      "crew_hours": 0.0,
+      "expected_peak_hotspot_c": 145.44,
+      "expected_failure_prob": 0.079952,
+      "failure_risk_reduction": 0.0,
+      "risk_reduction_ci90": [
+        -0.015,
+        0.015
+      ],
+      "rationale": "Baseline do-nothing reference."
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hotspot.local/contracts/v1.0.0/ProbeProposal.schema.json",
+  "title": "ProbeProposal",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "provenance",
+    "simulator_assumption",
+    "git_hash",
+    "seed",
+    "dt_id",
+    "status",
+    "competing_hypotheses",
+    "why_meter_cannot_separate",
+    "proposed_probe",
+    "estimated_cost_inr",
+    "estimated_crew_hours",
+    "decision_rule_after_probe"
+  ],
+  "properties": {
+    "contract_version": { "const": "1.0.0" },
+    "provenance": { "enum": ["MEASURED", "SCENARIO"] },
+    "simulator_assumption": { "type": "boolean" },
+    "git_hash": { "type": "string", "minLength": 1 },
+    "seed": { "type": "integer" },
+    "dt_id": { "type": "string", "minLength": 1 },
+    "status": { "const": "cannot_tell" },
+    "competing_hypotheses": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "type": "string", "minLength": 3 }
+    },
+    "why_meter_cannot_separate": { "type": "string", "minLength": 10 },
+    "proposed_probe": {
+      "enum": ["probe_oil_moisture", "probe_ct_clamp", "probe_ir_thermography"]
+    },
+    "estimated_cost_inr": { "type": "number", "minimum": 0 },
+    "estimated_crew_hours": { "type": "number", "minimum": 0 },
+    "decision_rule_after_probe": { "type": "string", "minLength": 10 }
+  }
+}

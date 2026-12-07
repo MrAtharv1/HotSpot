@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hotspot.local/contracts/v1.0.0/BenchmarkResult.schema.json",
+  "title": "BenchmarkResult",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "provenance",
+    "simulator_assumption",
+    "assumption_notice",
+    "git_hash",
+    "seed",
+    "baseline_annual_failure_rate",
+    "policies",
+    "losses_and_failure_modes"
+  ],
+  "properties": {
+    "contract_version": { "const": "1.0.0" },
+    "provenance": { "const": "MEASURED" },
+    "simulator_assumption": { "const": true },
+    "assumption_notice": { "type": "string", "minLength": 10 },
+    "git_hash": { "type": "string", "minLength": 1 },
+    "seed": { "type": "integer" },
+    "baseline_annual_failure_rate": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+    "policies": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "policy_id",
+          "policy_type",
+          "failures_prevented",
+          "total_cost_inr",
+          "total_crew_hours",
+          "failures_prevented_per_lakh_inr",
+          "failures_prevented_per_100_crew_hours",
+          "false_alarm_dispatches",
+          "abstention_rate"
+        ],
+        "properties": {
+          "policy_id": { "type": "string", "minLength": 1 },
+          "policy_type": { "enum": ["threshold", "correlation_ml", "causaltwin", "oracle"] },
+          "failures_prevented": { "type": "number" },
+          "total_cost_inr": { "type": "number", "minimum": 0 },
+          "total_crew_hours": { "type": "number", "minimum": 0 },
+          "failures_prevented_per_lakh_inr": { "type": "number" },
+          "failures_prevented_per_100_crew_hours": { "type": "number" },
+          "false_alarm_dispatches": { "type": "integer", "minimum": 0 },
+          "abstention_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "losses_and_failure_modes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scenario_id", "causaltwin_outcome", "why_we_do_not_win"],
+        "properties": {
+          "scenario_id": { "type": "string", "minLength": 1 },
+          "causaltwin_outcome": { "type": "string", "minLength": 3 },
+          "why_we_do_not_win": { "type": "string", "minLength": 10 }
+        }
+      }
+    }
+  }
+}

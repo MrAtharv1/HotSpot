@@ -1,0 +1,37 @@
+# HOTSPOT / CausalTwin Claims & Provenance Ledger
+# Provenance classes (Truth Rule 1):
+#   MEASURED  - computed by code in this repo; must trace to /results/*.json
+#   SOURCED   - external document; requires url + retrieved_at
+#   SCENARIO  - derived from stated assumptions; assumptions listed inline
+#   VISION    - explicitly future-looking
+
+schema_version: "0.1.0"
+
+claims:
+  - id: dataset_kaggle_iot
+    provenance: SOURCED
+    statement: "Single-transformer IoT monitoring dataset containing oil/winding/ambient temperatures (OTI, WTI, ATI), 3-phase voltages/currents (VL1-VL3, IL1-IL3), neutral current (INUT), and alarm flags (OTI_A, OTI_T, MOG_A)."
+    url: "https://www.kaggle.com/datasets/sreshta140/ai-transformer-monitoring"
+    retrieved_at: "2026-12-07"
+    status: pending_local_verification
+
+  - id: dataset_ceew_smart_meter
+    provenance: SOURCED
+    statement: "CEEW high-frequency household smart meter dataset from Mathura and Bareilly districts, India (Harvard Dataverse, CC0)."
+    url: "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/GOCHJH"
+    retrieved_at: "2026-12-07"
+    status: pending_local_verification
+
+  - id: dataset_ettm1
+    provenance: SOURCED
+    statement: "Electricity Transformer Dataset (ETTm1), 15-minute load features (HUFL, HULL, MUFL, MULL, LUFL, LULL) and oil temperature (OT) from Zhou et al., Informer (AAAI 2021)."
+    url: "https://github.com/zhouhaoyi/ETDataset/blob/main/ETT-small/ETTm1.csv"
+    retrieved_at: "2026-12-07"
+    status: pending_local_verification
+  - id: bench_headline_p4_vs_p2_failures_prevented
+    provenance: MEASURED
+    statement: "Paired difference in expected failures prevented (P4 CausalTwin minus P2 LightGBM+TreeSHAP) at fixed 24 crew-hours across 30 paired seeds on the 10%/yr SIMULATOR ASSUMPTION fleet."
+    source_result_file: "results/benchmark.json"
+    json_pointer: "/headline"
+    simulator_assumption: true
+    status: bound_to_results_json
