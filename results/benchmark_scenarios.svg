@@ -36,19 +36,19 @@
 <rect x="226.3" y="110.1" width="20.0" height="173.9" fill="#71717a" rx="1.5" />
 <rect x="248.3" y="118.1" width="20.0" height="165.9" fill="#d97706" rx="1.5" />
 <rect x="270.3" y="131.0" width="20.0" height="153.0" fill="#ea580c" rx="1.5" />
-<rect x="292.3" y="111.9" width="20.0" height="172.1" fill="#16a34a" rx="1.5" />
+<rect x="292.3" y="110.1" width="20.0" height="173.9" fill="#16a34a" rx="1.5" />
 <rect x="314.3" y="116.7" width="20.0" height="167.3" fill="#18181b" rx="1.5" />
 <text x="290.0" y="300.0" text-anchor="middle" class="muted mono">shap_trap</text>
 <rect x="371.7" y="276.7" width="20.0" height="7.3" fill="#71717a" rx="1.5" />
 <rect x="393.7" y="277.1" width="20.0" height="6.9" fill="#d97706" rx="1.5" />
 <rect x="415.7" y="279.2" width="20.0" height="4.8" fill="#ea580c" rx="1.5" />
-<rect x="437.7" y="270.7" width="20.0" height="13.3" fill="#16a34a" rx="1.5" />
+<rect x="437.7" y="284.0" width="20.0" height="0.0" fill="#16a34a" rx="1.5" />
 <rect x="459.7" y="271.5" width="20.0" height="12.5" fill="#18181b" rx="1.5" />
 <text x="435.3" y="300.0" text-anchor="middle" class="muted mono">heatwave_cluster</text>
 <rect x="517.0" y="279.3" width="20.0" height="4.7" fill="#71717a" rx="1.5" />
 <rect x="539.0" y="275.5" width="20.0" height="8.5" fill="#d97706" rx="1.5" />
 <rect x="561.0" y="276.3" width="20.0" height="7.7" fill="#ea580c" rx="1.5" />
-<rect x="583.0" y="278.2" width="20.0" height="5.8" fill="#16a34a" rx="1.5" />
+<rect x="583.0" y="284.0" width="20.0" height="0.0" fill="#16a34a" rx="1.5" />
 <rect x="605.0" y="272.3" width="20.0" height="11.7" fill="#18181b" rx="1.5" />
 <text x="580.7" y="300.0" text-anchor="middle" class="muted mono">cooling_degraded</text>
 <rect x="662.3" y="284.0" width="20.0" height="0.0" fill="#71717a" rx="1.5" />
@@ -60,7 +60,7 @@
 <rect x="807.7" y="284.0" width="20.0" height="0.0" fill="#71717a" rx="1.5" />
 <rect x="829.7" y="257.3" width="20.0" height="26.7" fill="#d97706" rx="1.5" />
 <rect x="851.7" y="248.1" width="20.0" height="35.9" fill="#ea580c" rx="1.5" />
-<rect x="873.7" y="234.7" width="20.0" height="49.3" fill="#16a34a" rx="1.5" />
+<rect x="873.7" y="275.4" width="20.0" height="8.6" fill="#16a34a" rx="1.5" />
 <rect x="895.7" y="236.2" width="20.0" height="47.8" fill="#18181b" rx="1.5" />
 <text x="871.3" y="300.0" text-anchor="middle" class="muted mono">ct_error</text>
 <rect x="72" y="84.0" width="872" height="200.0" fill="none" class="axis" />
@@ -74,21 +74,21 @@
 <rect x="92.0" y="470.0" width="32.0" height="31.0" fill="#71717a" rx="2" />
 <rect x="128.0" y="470.6" width="32.0" height="30.4" fill="#d97706" rx="2" />
 <rect x="164.0" y="471.1" width="32.0" height="29.9" fill="#ea580c" rx="2" />
-<rect x="200.0" y="467.3" width="32.0" height="33.7" fill="#16a34a" rx="2" />
+<rect x="200.0" y="471.2" width="32.0" height="29.8" fill="#16a34a" rx="2" />
 <rect x="236.0" y="460.3" width="32.0" height="40.7" fill="#18181b" rx="2" />
 <text x="217.3" y="517.0" text-anchor="middle" class="muted mono">5pct annual rate</text>
 <rect x="382.7" y="443.4" width="32.0" height="57.6" fill="#71717a" rx="2" />
 <rect x="418.7" y="441.3" width="32.0" height="59.7" fill="#d97706" rx="2" />
 <rect x="454.7" y="442.7" width="32.0" height="58.3" fill="#ea580c" rx="2" />
-<rect x="490.7" y="434.0" width="32.0" height="67.0" fill="#16a34a" rx="2" />
+<rect x="490.7" y="439.9" width="32.0" height="61.1" fill="#16a34a" rx="2" />
 <rect x="526.7" y="422.0" width="32.0" height="79.0" fill="#18181b" rx="2" />
 <text x="508.0" y="517.0" text-anchor="middle" class="muted mono">10pct annual rate</text>
 <rect x="673.3" y="410.2" width="32.0" height="90.8" fill="#71717a" rx="2" />
 <rect x="709.3" y="409.7" width="32.0" height="91.3" fill="#d97706" rx="2" />
 <rect x="745.3" y="409.9" width="32.0" height="91.1" fill="#ea580c" rx="2" />
-<rect x="781.3" y="400.9" width="32.0" height="100.1" fill="#16a34a" rx="2" />
+<rect x="781.3" y="407.3" width="32.0" height="93.7" fill="#16a34a" rx="2" />
 <rect x="817.3" y="374.9" width="32.0" height="126.1" fill="#18181b" rx="2" />
 <text x="798.7" y="517.0" text-anchor="middle" class="muted mono">15pct annual rate</text>
 <rect x="72" y="356.0" width="872" height="145.0" fill="none" class="axis" />
-<text x="72" y="544" class="muted mono">git=uncommitted | SIMULATOR ASSUMPTION | pre-registered docs/BENCH_PROTOCOL.md</text>
+<text x="72" y="544" class="muted mono">git=200e64b | SIMULATOR ASSUMPTION | pre-registered docs/BENCH_PROTOCOL.md</text>
 </svg>
