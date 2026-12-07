@@ -608,8 +608,13 @@ def run_policy_p4_causaltwin(
         final_rec_by_dt[dt_id] = rec
         recs.append(rec)
 
-    # Pass 2: allocate remaining crew-hour budget via greedy expected value per crew-hour
-    alloc = allocate_fleet_greedy(recs, crew_hour_budget=remaining_budget)
+    # Pass 2: allocate remaining crew-hour budget via greedy net economic value per crew-hour
+    alloc = allocate_fleet_greedy(
+        recs,
+        crew_hour_budget=remaining_budget,
+        objective="net_value_per_hour",
+        failure_cost_inr=eff_cfg.failure_cost_inr,
+    )
     chosen_action_by_dt = {a.dt_id: a.action_id for a in alloc.assignments}
 
     dispatches: dict[str, UnitDispatch] = {}
@@ -705,7 +710,11 @@ def run_policy_p5_oracle(
             )
         )
 
-    alloc = allocate_fleet_greedy(pseudo_recs, crew_hour_budget=crew_hour_budget)
+    alloc = allocate_fleet_greedy(
+        pseudo_recs,
+        crew_hour_budget=crew_hour_budget,
+        objective="failures_per_hour",
+    )
     chosen = {a.dt_id: a.action_id for a in alloc.assignments}
     return {
         dt_id: UnitDispatch(

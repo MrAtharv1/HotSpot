@@ -184,6 +184,13 @@ def test_fleet_allocator_greedy_matches_brute_force_closely_on_small_instance() 
     # Greedy achieves at least 85% of exact brute-force optimum on small instance
     assert greedy.expected_failures_prevented >= exact.expected_failures_prevented * 0.85
 
+    # Explicit check comparing failures_per_hour vs net_value_per_hour gating
+    pure_fp = allocate_fleet_greedy(recs, crew_hour_budget=budget, objective="failures_per_hour")
+    assert pure_fp.expected_failures_prevented >= greedy.expected_failures_prevented
+    assert greedy.total_cost_inr <= pure_fp.total_cost_inr
+    assert greedy.method == "greedy_net_value_per_hour"
+    assert pure_fp.method == "greedy_value_per_crew_hour"
+
 
 def test_probe_planner_voi_gating_safety_and_contract_validation() -> None:
     # Uncertain aged unit split between H_none (dry) and H_moisture (wet -> drying/swap)

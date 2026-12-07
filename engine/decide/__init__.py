@@ -3,6 +3,7 @@
 from engine.decide.actions import ActionSpec, DecideActionId, DecisionConfig, ProbeSpec
 from engine.decide.allocator import (
     AllocatedUnitAction,
+    AllocationObjective,
     FleetAllocationResult,
     allocate_fleet_brute_force,
     allocate_fleet_greedy,
@@ -41,6 +42,7 @@ __all__ = [
     "ActionRecommendation",
     "ActionSpec",
     "AllocatedUnitAction",
+    "AllocationObjective",
     "DECIDE_ASSUMPTION_NOTICE",
     "DecideActionId",
     "DecisionConfig",

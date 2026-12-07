@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import dataclasses
 import itertools
+from typing import Literal
 
 from engine.decide.actions import DecideActionId
 from engine.decide.selector import ActionEvaluation, ActionRecommendation
+
+AllocationObjective = Literal["failures_per_hour", "net_value_per_hour"]
 
 
 @dataclasses.dataclass(frozen=True)
@@ -33,38 +36,73 @@ class FleetAllocationResult:
     assignments: tuple[AllocatedUnitAction, ...]
 
 
-def _unit_candidate_frontier(rec: ActionRecommendation) -> list[ActionEvaluation]:
-    """Build upper Pareto-efficient frontier of (crew_hours, risk_reduction_mean) per unit."""
+def _objective_value(
+    ev: ActionEvaluation,
+    objective: AllocationObjective,
+    failure_cost_inr: float,
+) -> float:
+    """Return objective value of an ActionEvaluation relative to NO_ACTION."""
+    if objective == "failures_per_hour":
+        return ev.risk_reduction_mean
+    if objective == "net_value_per_hour":
+        return failure_cost_inr * ev.risk_reduction_mean - ev.spec.cost_inr
+    raise ValueError(f"Unsupported allocation objective: {objective!r}")
+
+
+def _unit_candidate_frontier(
+    rec: ActionRecommendation,
+    objective: AllocationObjective = "net_value_per_hour",
+    failure_cost_inr: float = 450_000.0,
+) -> list[ActionEvaluation]:
+    """Build upper Pareto-efficient frontier of (crew_hours, objective_value) per unit."""
     no_act = next(e for e in rec.evaluations if e.spec.action_id is DecideActionId.NO_ACTION)
-    # Keep actions with strictly positive expected risk reduction
-    positive = [e for e in rec.evaluations if e.risk_reduction_mean > 1e-6]
-    # Sort by crew_hours ascending, then higher risk reduction first
-    positive.sort(key=lambda e: (e.spec.crew_hours, -e.risk_reduction_mean, e.spec.cost_inr))
+    positive = [
+        e
+        for e in rec.evaluations
+        if e.risk_reduction_mean > 1e-6 and _objective_value(e, objective, failure_cost_inr) > 0.0
+    ]
+    positive.sort(
+        key=lambda e: (
+            e.spec.crew_hours,
+            -_objective_value(e, objective, failure_cost_inr),
+            -e.risk_reduction_mean,
+            e.spec.cost_inr,
+        )
+    )
 
     frontier: list[ActionEvaluation] = [no_act]
-    best_gain = 0.0
+    best_obj = 0.0
     for cand in positive:
-        if cand.risk_reduction_mean > best_gain + 1e-9:
+        obj_v = _objective_value(cand, objective, failure_cost_inr)
+        if obj_v > best_obj + 1e-9:
             frontier.append(cand)
-            best_gain = cand.risk_reduction_mean
+            best_obj = obj_v
     return frontier
 
 
 def allocate_fleet_greedy(
     recommendations: list[ActionRecommendation],
     crew_hour_budget: float,
+    objective: AllocationObjective = "net_value_per_hour",
+    failure_cost_inr: float = 450_000.0,
 ) -> FleetAllocationResult:
-    """Maximize expected failures prevented under crew_hour_budget via greedy value/crew-hour.
+    """Maximize fleet objective under crew_hour_budget via greedy marginal value/crew-hour.
 
-    Supports multiple-choice upgrades per transformer: at each iteration picks the
-    feasible upgrade (from a unit's current assignment to a higher-gain action on its
-    frontier) with maximum marginal (delta_failures_prevented / delta_crew_hours).
-    Zero-crew-hour improvements are taken first.
+    Under `objective="net_value_per_hour"`, actions with non-positive expected net value
+    (`failure_cost_inr * delta_risk - cost_inr <= 0`) are skipped instead of spending
+    crew-hours or rupees on unremunerative units.
     """
     if crew_hour_budget < 0.0:
         raise ValueError("crew_hour_budget must be non-negative")
+    if objective not in ("failures_per_hour", "net_value_per_hour"):
+        raise ValueError(f"Unsupported allocation objective: {objective!r}")
 
-    frontiers = {rec.dt_id: _unit_candidate_frontier(rec) for rec in recommendations}
+    frontiers = {
+        rec.dt_id: _unit_candidate_frontier(
+            rec, objective=objective, failure_cost_inr=failure_cost_inr
+        )
+        for rec in recommendations
+    }
     current_idx = {rec.dt_id: 0 for rec in recommendations}
     used_hours = 0.0
 
@@ -72,17 +110,17 @@ def allocate_fleet_greedy(
         best_choice: tuple[float, float, str, int] | None = None
         for dt_id, front in frontiers.items():
             cur = front[current_idx[dt_id]]
+            cur_obj = _objective_value(cur, objective, failure_cost_inr)
             for next_i in range(current_idx[dt_id] + 1, len(front)):
                 nxt = front[next_i]
                 delta_h = nxt.spec.crew_hours - cur.spec.crew_hours
-                delta_v = nxt.risk_reduction_mean - cur.risk_reduction_mean
-                if delta_v <= 1e-9:
+                delta_obj = _objective_value(nxt, objective, failure_cost_inr) - cur_obj
+                if delta_obj <= 1e-9:
                     continue
                 if used_hours + delta_h > crew_hour_budget + 1e-9:
                     continue
-                ratio = float("inf") if delta_h <= 1e-9 else delta_v / delta_h
-                # Tie-break by larger absolute gain, then deterministic dt_id
-                cand_key = (ratio, delta_v, dt_id, next_i)
+                ratio = float("inf") if delta_h <= 1e-9 else delta_obj / delta_h
+                cand_key = (ratio, delta_obj, dt_id, next_i)
                 if best_choice is None or (cand_key[0], cand_key[1]) > (
                     best_choice[0],
                     best_choice[1],
@@ -91,7 +129,7 @@ def allocate_fleet_greedy(
 
         if best_choice is None:
             break
-        _ratio, _dv, chosen_dt, chosen_idx = best_choice
+        _ratio, _dobj, chosen_dt, chosen_idx = best_choice
         old_h = frontiers[chosen_dt][current_idx[chosen_dt]].spec.crew_hours
         new_h = frontiers[chosen_dt][chosen_idx].spec.crew_hours
         used_hours += new_h - old_h
@@ -106,6 +144,7 @@ def allocate_fleet_greedy(
             continue
         hrs = ev.spec.crew_hours
         val = ev.risk_reduction_mean
+        obj_v = _objective_value(ev, objective, failure_cost_inr)
         tot_cost += ev.spec.cost_inr
         tot_prev += val
         assignments.append(
@@ -115,13 +154,18 @@ def allocate_fleet_greedy(
                 crew_hours=hrs,
                 cost_inr=ev.spec.cost_inr,
                 expected_failures_prevented=round(val, 6),
-                value_per_crew_hour=round(val / max(hrs, 1e-6), 6),
+                value_per_crew_hour=round(obj_v / max(hrs, 1e-6), 6),
             )
         )
 
     assignments.sort(key=lambda a: -a.value_per_crew_hour)
+    method_name = (
+        "greedy_net_value_per_hour"
+        if objective == "net_value_per_hour"
+        else "greedy_value_per_crew_hour"
+    )
     return FleetAllocationResult(
-        method="greedy_value_per_crew_hour",
+        method=method_name,
         crew_hour_budget=round(crew_hour_budget, 2),
         crew_hours_used=round(used_hours, 2),
         total_cost_inr=round(tot_cost, 2),
@@ -134,14 +178,21 @@ def allocate_fleet_brute_force(
     recommendations: list[ActionRecommendation],
     crew_hour_budget: float,
     max_units: int = 8,
+    objective: AllocationObjective = "net_value_per_hour",
+    failure_cost_inr: float = 450_000.0,
 ) -> FleetAllocationResult:
     """Exact brute-force solver for small instances (N <= max_units) to verify greedy optimality."""
     if len(recommendations) > max_units:
         raise ValueError(
             f"Brute-force allocator capped at {max_units} units; got {len(recommendations)}"
         )
+    if objective not in ("failures_per_hour", "net_value_per_hour"):
+        raise ValueError(f"Unsupported allocation objective: {objective!r}")
 
-    frontiers = [_unit_candidate_frontier(rec) for rec in recommendations]
+    frontiers = [
+        _unit_candidate_frontier(rec, objective=objective, failure_cost_inr=failure_cost_inr)
+        for rec in recommendations
+    ]
     best_gain = -1.0
     best_cost = float("inf")
     best_combo: tuple[ActionEvaluation, ...] = tuple(f[0] for f in frontiers)
@@ -150,7 +201,7 @@ def allocate_fleet_brute_force(
         hrs = sum(ev.spec.crew_hours for ev in combo)
         if hrs > crew_hour_budget + 1e-9:
             continue
-        gain = sum(ev.risk_reduction_mean for ev in combo)
+        gain = sum(_objective_value(ev, objective, failure_cost_inr) for ev in combo)
         cost = sum(ev.spec.cost_inr for ev in combo)
         if (gain > best_gain + 1e-12) or (abs(gain - best_gain) <= 1e-12 and cost < best_cost):
             best_gain = gain
@@ -164,6 +215,7 @@ def allocate_fleet_brute_force(
     for rec, ev in zip(recommendations, best_combo, strict=True):
         if ev.spec.action_id is DecideActionId.NO_ACTION:
             continue
+        obj_v = _objective_value(ev, objective, failure_cost_inr)
         used_hrs += ev.spec.crew_hours
         tot_cost += ev.spec.cost_inr
         tot_prev += ev.risk_reduction_mean
@@ -174,9 +226,7 @@ def allocate_fleet_brute_force(
                 crew_hours=ev.spec.crew_hours,
                 cost_inr=ev.spec.cost_inr,
                 expected_failures_prevented=round(ev.risk_reduction_mean, 6),
-                value_per_crew_hour=round(
-                    ev.risk_reduction_mean / max(ev.spec.crew_hours, 1e-6), 6
-                ),
+                value_per_crew_hour=round(obj_v / max(ev.spec.crew_hours, 1e-6), 6),
             )
         )
 
