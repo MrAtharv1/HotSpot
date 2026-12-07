@@ -41,10 +41,10 @@ bench:
 bench-verifier-5:
 	$(UV) run python scripts/run_benchmark.py --seeds 100,101,102,103,104 --n-transformers 40 --n-days 30 --crew-budget 24.0 --no-sensitivity --out-dir /tmp/hotspot_verifier_5
 
-verify: lint test preflight physics-sanity fixtures twin-validate causal-validate decide-validate bench
-	$(UV) run pytest engine/tests/test_truth_isolation.py engine/tests/test_bench.py
-	@echo "Phase 6 verification checks completed."
+verify: lint test
+	$(UV) run python scripts/verify_audit.py
+	$(UV) run python scripts/make_form.py
+	@echo "HOTSPOT full verification suite completed."
 
 demo:
-	@echo "Phase 0 placeholder: API + web demo lands in Phase 8."
-	@exit 1
+	$(UV) run python scripts/run_demo.py --seed $(SEED)
