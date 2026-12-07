@@ -3,29 +3,29 @@
   "provenance": "MEASURED",
   "simulator_assumption": true,
   "assumption_notice": "Phase 2 schema fixture from single-unit scenario rollouts; full fleet benchmark generated in Phase 6. SIMULATOR ASSUMPTION: hidden latents, failure hazard, and counterfactual outcomes are synthetic world-model assumptions, not field-proven utility measurements.",
-  "git_hash": "uncommitted",
+  "git_hash": "029d8f0",
   "seed": 42,
   "baseline_annual_failure_rate": 0.1,
   "policies": [
     {
       "policy_id": "threshold_100pct_fixture",
       "policy_type": "threshold",
-      "failures_prevented": 0.076101,
+      "failures_prevented": 0.051584,
       "total_cost_inr": 6000.0,
       "total_crew_hours": 4.0,
-      "failures_prevented_per_lakh_inr": 1.2683,
-      "failures_prevented_per_100_crew_hours": 1.9025,
+      "failures_prevented_per_lakh_inr": 0.8597,
+      "failures_prevented_per_100_crew_hours": 1.2896,
       "false_alarm_dispatches": 1,
       "abstention_rate": 0.0
     },
     {
       "policy_id": "causaltwin_fixture",
       "policy_type": "causaltwin",
-      "failures_prevented": 0.079268,
+      "failures_prevented": 0.05424,
       "total_cost_inr": 3500.0,
       "total_crew_hours": 3.0,
-      "failures_prevented_per_lakh_inr": 2.2648,
-      "failures_prevented_per_100_crew_hours": 2.6423,
+      "failures_prevented_per_lakh_inr": 1.5497,
+      "failures_prevented_per_100_crew_hours": 1.808,
       "false_alarm_dispatches": 0,
       "abstention_rate": 0.1667
     }

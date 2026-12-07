@@ -4,7 +4,7 @@
   "simulator_assumption": true,
   "work_order_id": "WO-DT-SCEN-SHAP-001",
   "dt_id": "DT-SCEN-SHAP",
-  "created_utc": "2026-12-07T15:22:10Z",
+  "created_utc": "2026-12-07T18:25:10Z",
   "action_type": "phase_rebalance",
   "priority": "elevated",
   "reversible": true,

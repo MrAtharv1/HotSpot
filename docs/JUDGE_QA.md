@@ -5,17 +5,17 @@
 ---
 
 ## 1. How can a digital twin infer internal winding temperature without oil or winding sensors?
-- **Answer (`MEASURED` mechanics + `SCENARIO`/`SIMULATOR ASSUMPTION` fleet results):**
+- **Answer (`MEASURED` mechanics + `SIMULATOR ASSUMPTION` fleet coverage):**
   - `engine/twin` combines calibrated IEC 60076-7 / IEEE C57.91 zero-order-hold (ZOH) thermal differential equations (`tau_o`, `delta_theta_or`, `r_loss_ratio`, `gamma_neutral`) with a residual learner (`ridge` default or `lightgbm`) and split/rolling conformal intervals (`RollingConformalCalibrator` with ACI).
   - Test-time prediction accepts strictly `MeterInputs` (`i_r_a`, `i_y_a`, `i_b_a`, `i_n_a`, `ambient_c`); `oil_temp_c` and `hotspot_temp_c` are structurally absent from the prediction signature (`test_truth_isolation.py`).
   - **Vectorised CPU speed:** `7.58 ms` to score 1,000 transformers over 24 hours on CPU (`results/physics_sanity.json`).
-  - **Simulated coverage:** `83.9%` empirical 90% interval coverage (`21.4 °C` mean width) across 1,200 simulated transformer evaluations (`results/benchmark.json`).
+  - **Simulated coverage (`CEEW_REAL` 30-seed fleet):** `82.8%` empirical 90% interval coverage (`21.32 °C` mean width) across 1,200 simulated transformer evaluations (`results/benchmark.json`).
 
-## 2. Why did `physics_plus_residual` lose to `persistence` on the real `ETTm1.csv` benchmark?
-- **Answer (`MEASURED` in `results/twin_validation.json` & `docs/DEVIATIONS.md`):**
-  - The Kaggle Indian single-transformer IoT dataset (`OTI`, `WTI`, `ATI`, `IL1-IL3`, `INUT`) is not present without Kaggle credentials, so Tier-A fallback selected `ETTm1.csv` (`69,680` rows, `15`-min).
-  - `ETTm1.csv` has **no ambient temperature (`ATI`)**, **no 3-phase current imbalance**, and **no winding hot-spot (`WTI`)**. Our adapter maps apparent loads onto a 100 kVA proxy scale with a **fixed 20 °C ambient baseline**, so seasonal winter ambient drops down to `-4.2 °C` enter directly into the model residual (`12.51 °C` oil RMSE for `physics_plus_residual` vs `4.91 °C` for zero-sensor `persistence`).
-  - We report this failure explicitly instead of tuning thresholds or fabricating an instrumented Indian feeder dataset.
+## 2. How did the Thermal Twin perform on real Kaggle Indian transformer telemetry?
+- **Answer (`MEASURED` in `results/twin_validation.json` & `docs/DATA_REPORT.md`):**
+  - With the real Kaggle Indian IoT CSVs active (`data/kaggle_iot/CurrentVoltage.csv` + `Overview.csv`, `19,376` aligned steps at `dt = 15 min`), `WTI` is a degenerate binary `0/1` flag while `OTI` (top oil), `ATI` (ambient), `IL1–IL3`, and `INUT` carry real physical units. We therefore score held-out `OTI` directly (`3,875` contiguous test steps) and propagate the winding gradient prior.
+  - **Overall Oil RMSE:** `3.30 °C` (`MAE = 2.59 °C`, `93.0%` coverage) for `physics_plus_residual` vs `5.46 °C` (`lightgbm_only`), `5.50 °C` (`physics_only`), and `7.08 °C` (`persistence`).
+  - **Hot-Afternoon Heatwave Shift (`ambient >= 35.00 °C`, `534` steps):** `physics_only` (`5.04 °C`, `93.1%` coverage) and `physics_plus_residual` (`5.07 °C`) cut error roughly in half relative to `lightgbm_only` (`9.43 °C`, `58.6%` coverage) and `persistence` (`10.70 °C`, `49.6%` coverage). Note: `physics_plus_residual` slightly trails `physics_only` on the hot-shift slice (`5.07 vs 5.04 °C`), logged in `ablations_where_physics_does_not_win`.
 
 ## 3. Why is the causal graph non-circular if physics equations are already baked in?
 - **Answer (`engine/causal/discovery.py` + `results/causal_validation.json`):**
@@ -26,30 +26,28 @@
 - **Answer (`Truth Rule 7` & `results/causal_validation.json`):**
   - Meter currents and ambient weather carry zero direct observability of paper moisture (`H_moisture`), poor local rewinding, or upstream theft.
   - In `engine/causal/hypotheses.py`, hypotheses sharing equivalent likelihood on available channels trigger **`status = CANNOT_TELL`** rather than guessing.
-  - On `DT-SCEN-MOISTURE` (`3.8%` thermally silent moisture), meter-only data outputs `CANNOT_TELL` (`P(H_moisture) = 0.303` pre-probe) and proposes `probe_oil_moisture` (`₹2,500` `SCENARIO` cost). After the oil BDV reading (`3.85%`), posterior collapses to **`P(H_moisture) = 1.00`** and `IDENTIFIED`, allowing safe downstream decisions.
+  - On `DT-SCEN-MOISTURE` (`3.8%` thermally silent moisture), meter-only data outputs `CANNOT_TELL` (`P(H_moisture) = 0.303` pre-probe) and proposes `probe_oil_moisture` (`₹2,500` `SCENARIO` cost). After the oil BDV reading (`3.85%`), posterior collapses to **`P(H_moisture) = 1.00`** and `IDENTIFIED`.
 
-## 5. Why is the raw 30-day failure delta vs `LightGBM + TreeSHAP` (`P2`) small (`+0.0036`), and why do you claim a win anyway?
-- **Answer (`MEASURED` on `SIMULATOR ASSUMPTION` in `results/benchmark.json`, `git 200e64b`, 30 seeds):**
-  - Under a fixed 24 crew-hour budget, both `P4_causaltwin` (`0.1573` failures prevented) and `P2_lgbm_treeshap` (`0.1538` failures prevented; paired delta `+0.0036`, `95% CI [-0.0052, +0.0141]`) capture high-risk units.
-  - However, under Protocol v1.1 (`net_value_per_hour` allocation), Hotspot refuses negative-ROI truck rolls, stopping at **`20.93` crew-hours (`₹35,567` spend)** whereas `P2` spends **`23.45` crew-hours (`₹66,883` spend)**:
-    - **Failures prevented / ₹1 lakh:** `0.4689` (`P4`) vs `0.2371` (`P2`) — **+97.8%** more failures prevented per rupee.
-    - **Failures prevented / 100 crew-h:** `0.7674` (`P4`) vs `0.6566` (`P2`) — **+16.9%** more failures prevented per crew-hour.
-    - **Cost per failure prevented:** **`₹2.26 lakh`** (`P4`) vs **`₹4.45 lakh`** (`P2`).
-  - Both raw failures and efficiency metrics are exposed cleanly on `/benchmark`.
+## 5. Why is your raw 30-day failure delta vs `LightGBM + TreeSHAP` (`P2`) near parity (`-0.0010`), and why do you claim a win anyway?
+- **Answer (`MEASURED` on `SIMULATOR ASSUMPTION` + `CEEW_REAL` in `results/benchmark.json`, `30` seeds):**
+  - Under a fixed 24 crew-hour budget driven by real Mathura smart-meter loads (`CEEW_REAL`, `12/38` summer meters retained), `P4_causaltwin` (`0.1300` failures prevented) and `P2_lgbm_treeshap` (`0.1310`; paired delta `-0.0010`, `95% CI [-0.0203, +0.0186]`) achieve indistinguishable raw 30-day failure prevention counts.
+  - Crucially, under Protocol v1.1 (`net_value_per_hour` allocation), Hotspot refuses negative-ROI truck rolls—stopping at **`21.27` crew-hours (`₹34,733` spend)** whereas `P2` spends **`23.30` crew-hours (`₹67,817` spend)** (`P3` spends `₹67,117`):
+    - **Failures prevented / ₹1 lakh:** `0.3853` (`P4`) vs `0.1981` (`P2`) — **+94.5%** more failures prevented per rupee.
+    - **Failures prevented / 100 crew-h:** `0.6156` (`P4`) vs `0.5637` (`P2`) — **+9.2%** more failures prevented per crew-hour.
+    - **Cost per failure prevented:** **`₹3.33 lakh`** (`P4`) vs **`₹6.15 lakh`** (`P2`) and **`₹15.02 lakh`** (`P3`).
+    - Because `P5_oracle` retains `failures_per_hour`, `P4` exhibits negative `regret_loss_inr_vs_oracle` (`₹-18,190`), documented in [`docs/DEVIATIONS.md`](DEVIATIONS.md).
 
 ## 6. Where does Hotspot explicitly lose?
 - **Answer (`results/benchmark.json::where_we_lose`):**
-  1. **`moisture_silent`:** `P2` achieves slightly higher raw risk reduction (`0.00020` vs `0.00000`), and `P0_do_nothing` has better net economic value (`₹0` vs `₹-200`) due to probe spend + UCB conservatism.
-  2. **`ct_error`:** `P3_unconstrained_l1_cf` (`0.00262` vs `0.00063`) and `P0` (`₹0` vs `₹-135.22`) beat `P4` on raw/economic slices.
-  3. **`fleet_primary_10pct` ablations:** `P4_no_physics_prior` edges raw `failures_prevented` (`0.1637` vs `0.1573`), `P4_no_ensemble` edges `failures_prevented_per_lakh_inr` (`0.5129` vs `0.4689`) at the cost of lower conformal coverage (`78.5%` vs `83.9%`), and `P4_no_probe_planner` incurs fewer false-alarm truck rolls (`1.067` vs `1.967`).
-  4. **`sensitivity_5pct`:** `P1_threshold_80pct` achieves `0.07998` vs `0.07680` at low (5%/yr) baseline hazard.
+  1. **Scenario slices (`moisture_silent`, `ct_error`, `heatwave_cluster`, `cooling_degraded`, `shap_trap`):** `P2`/`P3` capture tiny non-zero raw risk (`0.00017–0.00256`) where `P4` abstains or routes via probes, giving `P4` slightly negative mean net value (`₹-92` to `₹-1,200`) vs `P0_do_nothing` (`₹0`), and `P4_no_probe_planner` slightly edges `shap_trap` (`0.00988 vs 0.00972`).
+  2. **`fleet_primary_10pct`:** `P4_no_physics_prior` achieves higher raw `failures_prevented` (`0.1435` vs `0.1300`), and `P4_no_probe_planner` achieves higher `failures_prevented_per_lakh_inr` (`0.4357` vs `0.3853`) and fewer false-alarm truck rolls (`1.57` vs `3.17`).
+  3. **Sensitivity slices:** `P2_lgbm_treeshap` leads raw failures at `5%` (`0.06125` vs `0.05505`), and `P3_unconstrained_l1_cf` leads raw failures at `10%` (`0.13174` vs `0.1300`).
 
 ## 7. Can the LLM fabricate amp targets, costs, or Hindi safety limits?
 - **Answer (`engine/llm/guard.py` + `engine/tests/test_llm.py`):**
-  - **No causal authority:** `LLMClient` never chooses actions, thresholds, or probes; it formats pre-computed decision JSON into 3-line English/Hindi lineman instructions and 2-sentence explanations.
-  - **Deterministic Number Guard:** `verify_numbers_against_source` extracts all numeric literals, temperatures, percentages, Indian-comma rupee amounts, and time ranges, falling back to verified templates if any ungrounded number appears.
-  - **Honest offline metering & timing:** Without a live LLM provider (`offline-template-v1`), `tokens_in = 0, tokens_out = 0` is recorded (disclosed as `live LLM NOT MEASURED`). Hindi text is stamped `PENDING_NATIVE_SPEAKER_REVIEW`, and `phase_rebalance` specifies completion **before the 13:00 peak (13:00–23:00 stress window)**.
+  - **No causal authority:** `LLMClient` never chooses actions, thresholds, or probes; it formats verified decision JSON into 3-line English/Hindi lineman instructions and 2-sentence explanations.
+  - **Deterministic Number Guard:** `verify_numbers_against_source` validates all extracted numbers, percentages, temperatures, Indian-comma currency values, time ranges, and DT IDs against source JSON. Offline fallback records `tokens_in = 0, tokens_out = 0` (`live LLM NOT MEASURED`), stamps Hindi with `PENDING_NATIVE_SPEAKER_REVIEW`, and specifies completion **before 13:00 peak (13:00–23:00 stress window)**.
 
 ## 8. Is any utility pilot, customer deployment, or field-proven ROI claimed?
 - **Answer (`Truth Rule 6`):**
-  - **No.** Zero utility customers, pilots, or live deployments exist or are implied. All failure hazards, action costs (`₹3,500` phase rebalance vs `₹3.20 lakh` replacement), and India-wide failure cadence figures (`24 s`, `₹21,450 crore/yr` in `claims.yaml`) are explicitly tagged **`SIMULATOR ASSUMPTION`** or **`SCENARIO`**.
+  - **No.** Zero utility customers, pilots, or deployments exist or are implied. National 1.3M annual DT failure volume cites Nov 2025 CEA Standardisation Cell coverage (`scale_india_dt_failures_annual`), while 24-second cadence (`scale_india_dt_failures_cadence`), `₹21,450 crore` failure cost, hazard curves, and counterfactual outcomes are explicitly labelled **`SCENARIO`** or **`SIMULATOR ASSUMPTION`**.

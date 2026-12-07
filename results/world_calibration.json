@@ -2,33 +2,33 @@
   "provenance": "MEASURED",
   "simulator_assumption": true,
   "assumption_notice": "SIMULATOR ASSUMPTION: hidden latents, failure hazard, and counterfactual outcomes are synthetic world-model assumptions, not field-proven utility measurements.",
-  "git_hash": "uncommitted",
+  "git_hash": "029d8f0",
   "seed": 42,
   "n_transformers": 200,
   "n_days": 120,
-  "load_pool_provenance": "SYNTHETIC_CEEW_FALLBACK",
+  "load_pool_provenance": "CEEW_REAL",
   "weather_provenance": "SYNTHETIC_HEATWAVE_GENERATOR",
   "sensitivity": [
     {
       "target_annual_failure_rate": 0.05,
       "achieved_annual_failure_rate": 0.05,
-      "calibrated_base_per_yr": 0.00643008,
+      "calibrated_base_per_yr": 0.01609526,
       "mean_window_failure_prob": 0.016722,
-      "bubble_only_annual_rate": 0.013274
+      "bubble_only_annual_rate": 0.006286
     },
     {
       "target_annual_failure_rate": 0.1,
       "achieved_annual_failure_rate": 0.1,
-      "calibrated_base_per_yr": 0.01870588,
+      "calibrated_base_per_yr": 0.04656221,
       "mean_window_failure_prob": 0.034046,
-      "bubble_only_annual_rate": 0.013274
+      "bubble_only_annual_rate": 0.006286
     },
     {
       "target_annual_failure_rate": 0.15,
       "achieved_annual_failure_rate": 0.15,
-      "calibrated_base_per_yr": 0.03604539,
+      "calibrated_base_per_yr": 0.08680159,
       "mean_window_failure_prob": 0.052029,
-      "bubble_only_annual_rate": 0.013274
+      "bubble_only_annual_rate": 0.006286
     }
   ]
 }

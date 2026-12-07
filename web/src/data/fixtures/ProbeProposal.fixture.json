@@ -2,7 +2,7 @@
   "contract_version": "1.0.0",
   "provenance": "SCENARIO",
   "simulator_assumption": true,
-  "git_hash": "uncommitted",
+  "git_hash": "029d8f0",
   "seed": 42,
   "dt_id": "DT-SCEN-MOISTURE",
   "status": "cannot_tell",

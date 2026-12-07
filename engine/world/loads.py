@@ -13,6 +13,7 @@ Phase-imbalance & neutral current assumption (DOCUMENTED):
 from __future__ import annotations
 
 import dataclasses
+import json
 import math
 from pathlib import Path
 
@@ -151,6 +152,32 @@ def load_ceew_household_pool(
     """Load and clean real CEEW household 15-min profiles, or build seeded synthetic fallback."""
     real_csvs = _find_ceew_csvs(data_dir, allow_synthetic_file=False)
     if real_csvs:
+        cache_path = data_dir / "ceew_pool_cache.npz"
+        expected_sig = json.dumps(
+            {
+                "sources": [
+                    [p.name, int(p.stat().st_size), int(p.stat().st_mtime_ns)] for p in real_csvs
+                ],
+                "summer_months": list(summer_months),
+                "max_missing_frac": float(max_missing_frac),
+            },
+            sort_keys=True,
+        )
+        if cache_path.exists():
+            try:
+                with np.load(cache_path, allow_pickle=False) as cached:
+                    if str(cached["sig"].item()) == expected_sig:
+                        return HouseholdLoadPool(
+                            kw_matrix=np.array(cached["kw_matrix"], dtype=np.float64),
+                            source_provenance="CEEW_REAL",
+                            n_meters_raw=int(cached["n_meters_raw"].item()),
+                            n_meters_retained=int(cached["n_meters_retained"].item()),
+                            dropped_missing_threshold=float(cached["threshold"].item()),
+                            source_files=tuple(json.loads(str(cached["source_files_json"].item()))),
+                        )
+            except Exception:  # noqa: BLE001
+                pass
+
         frames: list[pd.DataFrame] = []
         for path in real_csvs:
             raw = pd.read_csv(path, low_memory=False)
@@ -168,13 +195,29 @@ def load_ceew_household_pool(
         keep_cols = missing_frac[missing_frac <= max_missing_frac].index
         if len(keep_cols) >= 3:
             cleaned = wide[keep_cols].interpolate(limit=8).ffill().bfill().clip(lower=0.02)
+            kw_matrix = cleaned.to_numpy(dtype=np.float64)
+            src_files = tuple(str(p) for p in real_csvs)
+            try:
+                tmp_cache = data_dir / "ceew_pool_cache.tmp.npz"
+                np.savez(
+                    tmp_cache,
+                    sig=np.array(expected_sig),
+                    kw_matrix=kw_matrix,
+                    n_meters_raw=np.array(n_raw, dtype=np.int64),
+                    n_meters_retained=np.array(int(cleaned.shape[1]), dtype=np.int64),
+                    threshold=np.array(float(max_missing_frac), dtype=np.float64),
+                    source_files_json=np.array(json.dumps(list(src_files))),
+                )
+                tmp_cache.replace(cache_path)
+            except Exception:  # noqa: BLE001
+                pass
             return HouseholdLoadPool(
-                kw_matrix=cleaned.to_numpy(dtype=np.float64),
+                kw_matrix=kw_matrix,
                 source_provenance="CEEW_REAL",
                 n_meters_raw=n_raw,
                 n_meters_retained=int(cleaned.shape[1]),
                 dropped_missing_threshold=max_missing_frac,
-                source_files=tuple(str(p) for p in real_csvs),
+                source_files=src_files,
             )
 
     # Seeded synthetic North-Indian summer residential household pool (fallback)

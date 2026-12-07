@@ -2,8 +2,8 @@
   "provenance": "MEASURED",
   "simulator_assumption": true,
   "assumption_notice": "SIMULATOR ASSUMPTION: hidden latents, failure hazard, and counterfactual outcomes are synthetic world-model assumptions, not field-proven utility measurements.",
-  "generated_utc": "2026-12-07T16:21:24.277430+00:00",
-  "git_hash": "200e64b",
+  "generated_utc": "2026-12-07T18:36:56.512723+00:00",
+  "git_hash": "029d8f0",
   "protocol_doc": "docs/BENCH_PROTOCOL.md",
   "config": {
     "seeds": [
@@ -51,14 +51,14 @@
     "provenance": "MEASURED",
     "simulator_assumption": true,
     "metric": "failures_prevented_delta_P4_vs_P2_at_24h_crew_budget",
-    "value": 0.003553,
-    "ci_low": -0.005233,
-    "ci_high": 0.014134,
-    "p4_mean": 0.157346,
-    "p2_mean": 0.153793,
-    "relative_gain_pct": 2.31,
+    "value": -0.001036,
+    "ci_low": -0.020337,
+    "ci_high": 0.018644,
+    "p4_mean": 0.129973,
+    "p2_mean": 0.131008,
+    "relative_gain_pct": -0.79,
     "n_seeds": 30,
-    "git_hash": "200e64b"
+    "git_hash": "029d8f0"
   },
   "policies": {
     "P0_do_nothing": {
@@ -95,14 +95,14 @@
         "ci_high": 0.0
       },
       "regret_failures_vs_oracle": {
-        "mean": 0.203672,
-        "ci_low": 0.192535,
-        "ci_high": 0.215032
+        "mean": 0.213477,
+        "ci_low": 0.202143,
+        "ci_high": 0.225765
       },
       "regret_loss_inr_vs_oracle": {
-        "mean": 4519.006667,
-        "ci_low": 43.826458,
-        "ci_high": 9070.529792
+        "mean": 5564.71,
+        "ci_low": -21.719,
+        "ci_high": 11314.446208
       },
       "abstention_rate": {
         "mean": 0.0,
@@ -115,49 +115,49 @@
     "P1_threshold_80pct": {
       "n_seeds": 30,
       "failures_prevented": {
-        "mean": 0.148464,
-        "ci_low": 0.139665,
-        "ci_high": 0.157028
+        "mean": 0.118565,
+        "ci_low": 0.104868,
+        "ci_high": 0.132247
       },
       "total_cost_inr": {
-        "mean": 32366.666667,
-        "ci_low": 30516.666667,
-        "ci_high": 34216.666667
+        "mean": 29400.0,
+        "ci_low": 28366.666667,
+        "ci_high": 30500.416667
       },
       "total_crew_hours": {
-        "mean": 23.933333,
-        "ci_low": 23.833333,
-        "ci_high": 24.0
+        "mean": 23.866667,
+        "ci_low": 23.733333,
+        "ci_high": 23.966667
       },
       "cost_per_failure_prevented_inr": {
-        "mean": 224513.589333,
-        "ci_low": 206900.439525,
-        "ci_high": 245800.350825
+        "mean": 308433.326667,
+        "ci_low": 241853.055317,
+        "ci_high": 400744.385158
       },
       "failures_prevented_per_lakh_inr": {
-        "mean": 0.46732,
-        "ci_low": 0.432577,
-        "ci_high": 0.499838
+        "mean": 0.40571,
+        "ci_low": 0.356602,
+        "ci_high": 0.455047
       },
       "failures_prevented_per_100_crew_hours": {
-        "mean": 0.620343,
-        "ci_low": 0.580283,
-        "ci_high": 0.656471
+        "mean": 0.49696,
+        "ci_low": 0.436655,
+        "ci_high": 0.556308
       },
       "false_alarm_truck_rolls": {
-        "mean": 1.466667,
-        "ci_low": 0.966667,
-        "ci_high": 2.0
+        "mean": 2.433333,
+        "ci_low": 1.766667,
+        "ci_high": 3.133333
       },
       "regret_failures_vs_oracle": {
-        "mean": 0.055207,
-        "ci_low": 0.044931,
-        "ci_high": 0.066981
+        "mean": 0.094911,
+        "ci_low": 0.074603,
+        "ci_high": 0.116819
       },
       "regret_loss_inr_vs_oracle": {
-        "mean": -29923.156667,
-        "ci_low": -33985.623042,
-        "ci_high": -25836.4755
+        "mean": -18389.675,
+        "ci_low": -27135.759917,
+        "ci_high": -8519.278417
       },
       "abstention_rate": {
         "mean": 0.0,
@@ -170,49 +170,49 @@
     "P2_lgbm_treeshap": {
       "n_seeds": 30,
       "failures_prevented": {
-        "mean": 0.153793,
-        "ci_low": 0.14263,
-        "ci_high": 0.163324
+        "mean": 0.131008,
+        "ci_low": 0.114952,
+        "ci_high": 0.145062
       },
       "total_cost_inr": {
-        "mean": 66883.333333,
-        "ci_low": 61165.833333,
-        "ci_high": 72618.75
+        "mean": 67816.666667,
+        "ci_low": 62066.25,
+        "ci_high": 73667.5
       },
       "total_crew_hours": {
-        "mean": 23.45,
-        "ci_low": 23.199583,
-        "ci_high": 23.683333
+        "mean": 23.3,
+        "ci_low": 22.966667,
+        "ci_high": 23.600417
       },
       "cost_per_failure_prevented_inr": {
-        "mean": 445064.152667,
-        "ci_low": 407775.097017,
-        "ci_high": 490613.447917
+        "mean": 615428.996667,
+        "ci_low": 492164.514067,
+        "ci_high": 785736.0306
       },
       "failures_prevented_per_lakh_inr": {
-        "mean": 0.237107,
-        "ci_low": 0.218013,
-        "ci_high": 0.254466
+        "mean": 0.198107,
+        "ci_low": 0.174124,
+        "ci_high": 0.223534
       },
       "failures_prevented_per_100_crew_hours": {
-        "mean": 0.656563,
-        "ci_low": 0.610919,
-        "ci_high": 0.701149
+        "mean": 0.563723,
+        "ci_low": 0.500199,
+        "ci_high": 0.628246
       },
       "false_alarm_truck_rolls": {
-        "mean": 2.133333,
+        "mean": 2.1,
         "ci_low": 1.633333,
-        "ci_high": 2.633333
+        "ci_high": 2.566667
       },
       "regret_failures_vs_oracle": {
-        "mean": 0.049878,
-        "ci_low": 0.038793,
-        "ci_high": 0.060419
+        "mean": 0.082468,
+        "ci_low": 0.060754,
+        "ci_high": 0.106726
       },
       "regret_loss_inr_vs_oracle": {
-        "mean": 2195.325,
-        "ci_low": -3313.072292,
-        "ci_high": 7835.844667
+        "mean": 14427.611667,
+        "ci_low": 4686.692417,
+        "ci_high": 24897.111583
       },
       "abstention_rate": {
         "mean": 0.0,
@@ -225,49 +225,49 @@
     "P3_unconstrained_l1_cf": {
       "n_seeds": 30,
       "failures_prevented": {
-        "mean": 0.150339,
-        "ci_low": 0.141335,
-        "ci_high": 0.159322
+        "mean": 0.131736,
+        "ci_low": 0.11614,
+        "ci_high": 0.146299
       },
       "total_cost_inr": {
-        "mean": 64533.333333,
-        "ci_low": 60382.916667,
-        "ci_high": 68950.0
+        "mean": 67116.666667,
+        "ci_low": 62816.25,
+        "ci_high": 71850.833333
       },
       "total_crew_hours": {
-        "mean": 23.533333,
-        "ci_low": 23.25,
-        "ci_high": 23.767083
+        "mean": 23.666667,
+        "ci_low": 23.483333,
+        "ci_high": 23.816667
       },
       "cost_per_failure_prevented_inr": {
-        "mean": 437426.826333,
-        "ci_low": 404952.409133,
-        "ci_high": 470095.765992
+        "mean": 1502243.186667,
+        "ci_low": 478064.186775,
+        "ci_high": 3467533.45455
       },
       "failures_prevented_per_lakh_inr": {
-        "mean": 0.23822,
-        "ci_low": 0.220511,
-        "ci_high": 0.255297
+        "mean": 0.200377,
+        "ci_low": 0.176698,
+        "ci_high": 0.223135
       },
       "failures_prevented_per_100_crew_hours": {
-        "mean": 0.639007,
-        "ci_low": 0.598686,
-        "ci_high": 0.679028
+        "mean": 0.55729,
+        "ci_low": 0.491913,
+        "ci_high": 0.622399
       },
       "false_alarm_truck_rolls": {
-        "mean": 2.4,
-        "ci_low": 1.9325,
-        "ci_high": 2.866667
+        "mean": 2.333333,
+        "ci_low": 1.833333,
+        "ci_high": 2.833333
       },
       "regret_failures_vs_oracle": {
-        "mean": 0.053333,
-        "ci_low": 0.04256,
-        "ci_high": 0.064218
+        "mean": 0.081741,
+        "ci_low": 0.059822,
+        "ci_high": 0.104466
       },
       "regret_loss_inr_vs_oracle": {
-        "mean": 1399.985,
-        "ci_low": -4057.676583,
-        "ci_high": 7014.998458
+        "mean": 13400.326667,
+        "ci_low": 3638.469125,
+        "ci_high": 24550.475208
       },
       "abstention_rate": {
         "mean": 0.0,
@@ -280,238 +280,238 @@
     "P4_causaltwin": {
       "n_seeds": 30,
       "failures_prevented": {
-        "mean": 0.157346,
-        "ci_low": 0.149212,
-        "ci_high": 0.165191
+        "mean": 0.129973,
+        "ci_low": 0.114574,
+        "ci_high": 0.145015
       },
       "total_cost_inr": {
-        "mean": 35566.666667,
-        "ci_low": 32199.583333,
-        "ci_high": 39283.75
+        "mean": 34733.333333,
+        "ci_low": 31749.583333,
+        "ci_high": 37766.666667
       },
       "total_crew_hours": {
-        "mean": 20.933333,
-        "ci_low": 19.46625,
-        "ci_high": 22.117083
+        "mean": 21.266667,
+        "ci_low": 20.132917,
+        "ci_high": 22.316667
       },
       "cost_per_failure_prevented_inr": {
-        "mean": 225937.538333,
-        "ci_low": 205968.39365,
-        "ci_high": 246647.862375
+        "mean": 332676.035667,
+        "ci_low": 251690.859142,
+        "ci_high": 445300.194192
       },
       "failures_prevented_per_lakh_inr": {
-        "mean": 0.468923,
-        "ci_low": 0.430015,
-        "ci_high": 0.509641
+        "mean": 0.38525,
+        "ci_low": 0.340247,
+        "ci_high": 0.43163
       },
       "failures_prevented_per_100_crew_hours": {
-        "mean": 0.76737,
-        "ci_low": 0.722234,
-        "ci_high": 0.814004
+        "mean": 0.615647,
+        "ci_low": 0.542505,
+        "ci_high": 0.68304
       },
       "false_alarm_truck_rolls": {
-        "mean": 1.966667,
-        "ci_low": 1.5,
-        "ci_high": 2.433333
+        "mean": 3.166667,
+        "ci_low": 2.533333,
+        "ci_high": 3.833333
       },
       "regret_failures_vs_oracle": {
-        "mean": 0.046325,
-        "ci_low": 0.036223,
-        "ci_high": 0.056552
+        "mean": 0.083504,
+        "ci_low": 0.063761,
+        "ci_high": 0.105989
       },
       "regret_loss_inr_vs_oracle": {
-        "mean": -30720.056667,
-        "ci_low": -34669.288625,
-        "ci_high": -26674.011917
+        "mean": -18189.851667,
+        "ci_low": -26787.1825,
+        "ci_high": -8131.900583
       },
       "abstention_rate": {
-        "mean": 0.025833,
-        "ci_low": 0.019167,
-        "ci_high": 0.0325
+        "mean": 0.044167,
+        "ci_low": 0.036667,
+        "ci_high": 0.053333
       },
       "twin_interval_coverage": {
-        "mean": 0.839167,
-        "ci_low": 0.813333,
-        "ci_high": 0.861667
+        "mean": 0.828333,
+        "ci_low": 0.803312,
+        "ci_high": 0.851667
       },
       "twin_interval_width_c": {
-        "mean": 21.438667,
-        "ci_low": 20.100983,
-        "ci_high": 22.785742
+        "mean": 21.323667,
+        "ci_low": 20.057767,
+        "ci_high": 22.596683
       }
     },
     "P4_no_physics_prior": {
       "n_seeds": 30,
       "failures_prevented": {
-        "mean": 0.163698,
-        "ci_low": 0.157153,
-        "ci_high": 0.169963
+        "mean": 0.143471,
+        "ci_low": 0.128031,
+        "ci_high": 0.158538
       },
       "total_cost_inr": {
-        "mean": 43973.333333,
-        "ci_low": 40426.416667,
-        "ci_high": 47750.833333
+        "mean": 40020.0,
+        "ci_low": 37126.5,
+        "ci_high": 43080.5
       },
       "total_crew_hours": {
-        "mean": 22.766667,
-        "ci_low": 22.149583,
+        "mean": 22.8,
+        "ci_low": 22.183333,
         "ci_high": 23.316667
       },
       "cost_per_failure_prevented_inr": {
-        "mean": 269404.849667,
-        "ci_low": 247962.312142,
-        "ci_high": 290082.879758
+        "mean": 325564.64,
+        "ci_low": 264105.361308,
+        "ci_high": 419067.944558
       },
       "failures_prevented_per_lakh_inr": {
-        "mean": 0.389067,
-        "ci_low": 0.358841,
-        "ci_high": 0.418992
+        "mean": 0.362123,
+        "ci_low": 0.327037,
+        "ci_high": 0.395427
       },
       "failures_prevented_per_100_crew_hours": {
-        "mean": 0.722747,
-        "ci_low": 0.689147,
-        "ci_high": 0.755723
+        "mean": 0.62756,
+        "ci_low": 0.562693,
+        "ci_high": 0.692188
       },
       "false_alarm_truck_rolls": {
-        "mean": 1.333333,
-        "ci_low": 1.0,
-        "ci_high": 1.7
+        "mean": 2.566667,
+        "ci_low": 2.0,
+        "ci_high": 3.1
       },
       "regret_failures_vs_oracle": {
-        "mean": 0.039974,
-        "ci_low": 0.02995,
-        "ci_high": 0.050604
+        "mean": 0.070005,
+        "ci_low": 0.050453,
+        "ci_high": 0.09224
       },
       "regret_loss_inr_vs_oracle": {
-        "mean": -25171.445,
-        "ci_low": -29486.556042,
-        "ci_high": -20733.521292
+        "mean": -18977.33,
+        "ci_low": -27047.732,
+        "ci_high": -9561.477125
       },
       "abstention_rate": {
-        "mean": 0.015833,
-        "ci_low": 0.01,
-        "ci_high": 0.0225
+        "mean": 0.028333,
+        "ci_low": 0.02,
+        "ci_high": 0.0375
       },
       "twin_interval_coverage": {
-        "mean": 0.87,
-        "ci_low": 0.839167,
-        "ci_high": 0.895021
+        "mean": 0.845833,
+        "ci_low": 0.815,
+        "ci_high": 0.873333
       },
       "twin_interval_width_c": {
-        "mean": 20.386,
-        "ci_low": 19.142283,
-        "ci_high": 21.705425
+        "mean": 19.996667,
+        "ci_low": 18.930292,
+        "ci_high": 21.106408
       }
     },
     "P4_no_ensemble": {
       "n_seeds": 30,
       "failures_prevented": {
-        "mean": 0.160583,
-        "ci_low": 0.152858,
-        "ci_high": 0.168018
+        "mean": 0.130963,
+        "ci_low": 0.114936,
+        "ci_high": 0.147033
       },
       "total_cost_inr": {
-        "mean": 34276.666667,
-        "ci_low": 30559.333333,
-        "ci_high": 38056.75
+        "mean": 35650.0,
+        "ci_low": 32416.666667,
+        "ci_high": 39100.0
       },
       "total_crew_hours": {
-        "mean": 17.233333,
-        "ci_low": 15.332917,
-        "ci_high": 19.183333
+        "mean": 21.766667,
+        "ci_low": 20.332917,
+        "ci_high": 22.867083
       },
       "cost_per_failure_prevented_inr": {
-        "mean": 213372.039667,
-        "ci_low": 190782.0017,
-        "ci_high": 237767.761058
+        "mean": 324043.81,
+        "ci_low": 255435.18935,
+        "ci_high": 415981.205758
       },
       "failures_prevented_per_lakh_inr": {
-        "mean": 0.512883,
-        "ci_low": 0.457833,
-        "ci_high": 0.572521
+        "mean": 0.381237,
+        "ci_low": 0.335209,
+        "ci_high": 0.424678
       },
       "failures_prevented_per_100_crew_hours": {
-        "mean": 1.048927,
-        "ci_low": 0.913572,
-        "ci_high": 1.202048
+        "mean": 0.619213,
+        "ci_low": 0.539622,
+        "ci_high": 0.692254
       },
       "false_alarm_truck_rolls": {
-        "mean": 1.5,
-        "ci_low": 1.066667,
-        "ci_high": 1.966667
+        "mean": 3.033333,
+        "ci_low": 2.5,
+        "ci_high": 3.633333
       },
       "regret_failures_vs_oracle": {
-        "mean": 0.043089,
-        "ci_low": 0.032576,
-        "ci_high": 0.053537
+        "mean": 0.082514,
+        "ci_low": 0.062039,
+        "ci_high": 0.105117
       },
       "regret_loss_inr_vs_oracle": {
-        "mean": -33466.451667,
-        "ci_low": -37666.29775,
-        "ci_high": -29589.849833
+        "mean": -17718.61,
+        "ci_low": -26332.000792,
+        "ci_high": -7831.940208
       },
       "abstention_rate": {
-        "mean": 0.031667,
-        "ci_low": 0.020833,
-        "ci_high": 0.043333
+        "mean": 0.041667,
+        "ci_low": 0.0275,
+        "ci_high": 0.059167
       },
       "twin_interval_coverage": {
-        "mean": 0.785,
-        "ci_low": 0.730833,
-        "ci_high": 0.830833
+        "mean": 0.773333,
+        "ci_low": 0.719167,
+        "ci_high": 0.8225
       },
       "twin_interval_width_c": {
-        "mean": 20.523333,
-        "ci_low": 17.643642,
-        "ci_high": 23.466808
+        "mean": 20.618,
+        "ci_low": 17.747983,
+        "ci_high": 23.674058
       }
     },
     "P4_no_probe_planner": {
       "n_seeds": 30,
       "failures_prevented": {
-        "mean": 0.157619,
-        "ci_low": 0.149566,
-        "ci_high": 0.165449
+        "mean": 0.132692,
+        "ci_low": 0.116634,
+        "ci_high": 0.149004
       },
       "total_cost_inr": {
-        "mean": 33600.0,
-        "ci_low": 30366.666667,
-        "ci_high": 37050.0
+        "mean": 31333.333333,
+        "ci_low": 28766.666667,
+        "ci_high": 33984.166667
       },
       "total_crew_hours": {
-        "mean": 20.4,
-        "ci_low": 18.782917,
-        "ci_high": 21.7
+        "mean": 20.25,
+        "ci_low": 18.899583,
+        "ci_high": 21.516667
       },
       "cost_per_failure_prevented_inr": {
-        "mean": 213266.769,
-        "ci_low": 194252.488233,
-        "ci_high": 231983.649858
+        "mean": 292925.743667,
+        "ci_low": 223186.837483,
+        "ci_high": 384820.785442
       },
       "failures_prevented_per_lakh_inr": {
-        "mean": 0.49766,
-        "ci_low": 0.453227,
-        "ci_high": 0.540651
+        "mean": 0.435723,
+        "ci_low": 0.382791,
+        "ci_high": 0.489518
       },
       "failures_prevented_per_100_crew_hours": {
-        "mean": 0.79515,
-        "ci_low": 0.741662,
-        "ci_high": 0.850559
+        "mean": 0.664047,
+        "ci_low": 0.583253,
+        "ci_high": 0.739089
       },
       "false_alarm_truck_rolls": {
-        "mean": 1.066667,
-        "ci_low": 0.7,
-        "ci_high": 1.433333
+        "mean": 1.566667,
+        "ci_low": 1.033333,
+        "ci_high": 2.133333
       },
       "regret_failures_vs_oracle": {
-        "mean": 0.046052,
-        "ci_low": 0.035861,
-        "ci_high": 0.056446
+        "mean": 0.080785,
+        "ci_low": 0.060537,
+        "ci_high": 0.103734
       },
       "regret_loss_inr_vs_oracle": {
-        "mean": -32809.558333,
-        "ci_low": -36523.3535,
-        "ci_high": -28950.464708
+        "mean": -22813.506667,
+        "ci_low": -31594.413417,
+        "ci_high": -12617.069042
       },
       "abstention_rate": {
         "mean": 0.0,
@@ -519,27 +519,27 @@
         "ci_high": 0.0
       },
       "twin_interval_coverage": {
-        "mean": 0.838333,
-        "ci_low": 0.8125,
-        "ci_high": 0.861667
+        "mean": 0.824167,
+        "ci_low": 0.799167,
+        "ci_high": 0.848333
       },
       "twin_interval_width_c": {
-        "mean": 21.539333,
-        "ci_low": 20.166592,
-        "ci_high": 22.955067
+        "mean": 21.175,
+        "ci_low": 19.865325,
+        "ci_high": 22.435433
       }
     },
     "P5_oracle": {
       "n_seeds": 30,
       "failures_prevented": {
-        "mean": 0.203672,
-        "ci_low": 0.193075,
-        "ci_high": 0.21521
+        "mean": 0.213477,
+        "ci_low": 0.201427,
+        "ci_high": 0.226201
       },
       "total_cost_inr": {
-        "mean": 87133.333333,
-        "ci_low": 83566.25,
-        "ci_high": 90467.083333
+        "mean": 90500.0,
+        "ci_low": 87416.666667,
+        "ci_high": 93416.666667
       },
       "total_crew_hours": {
         "mean": 24.0,
@@ -547,24 +547,24 @@
         "ci_high": 24.0
       },
       "cost_per_failure_prevented_inr": {
-        "mean": 434347.475,
-        "ci_low": 411990.565983,
-        "ci_high": 458604.5615
+        "mean": 433152.361667,
+        "ci_low": 408235.061942,
+        "ci_high": 461152.47355
       },
       "failures_prevented_per_lakh_inr": {
-        "mean": 0.23503,
-        "ci_low": 0.222847,
-        "ci_high": 0.246758
+        "mean": 0.237357,
+        "ci_low": 0.223528,
+        "ci_high": 0.251323
       },
       "failures_prevented_per_100_crew_hours": {
-        "mean": 0.848623,
-        "ci_low": 0.802617,
-        "ci_high": 0.896241
+        "mean": 0.889487,
+        "ci_low": 0.838733,
+        "ci_high": 0.94105
       },
       "false_alarm_truck_rolls": {
-        "mean": 0.0,
+        "mean": 0.033333,
         "ci_low": 0.0,
-        "ci_high": 0.0
+        "ci_high": 0.1
       },
       "regret_failures_vs_oracle": {
         "mean": 0.0,
@@ -588,74 +588,74 @@
   "paired_differences": {
     "P4_minus_P1_threshold_80pct": {
       "failures_prevented_delta": {
-        "mean": 0.008882,
-        "ci_low": 0.002942,
-        "ci_high": 0.015705
+        "mean": 0.011407,
+        "ci_low": 0.000327,
+        "ci_high": 0.024217
       },
       "false_alarm_truck_rolls_delta": {
-        "mean": 0.5,
-        "ci_low": 0.066667,
-        "ci_high": 0.933333
+        "mean": 0.733333,
+        "ci_low": 0.266667,
+        "ci_high": 1.166667
       }
     },
     "P4_minus_P2_lgbm_treeshap": {
       "failures_prevented_delta": {
-        "mean": 0.003553,
-        "ci_low": -0.005233,
-        "ci_high": 0.014134
+        "mean": -0.001036,
+        "ci_low": -0.020337,
+        "ci_high": 0.018644
       },
       "false_alarm_truck_rolls_delta": {
-        "mean": -0.166667,
-        "ci_low": -0.8,
-        "ci_high": 0.466667
+        "mean": 1.066667,
+        "ci_low": 0.465833,
+        "ci_high": 1.766667
       }
     },
     "P4_minus_P3_unconstrained_l1_cf": {
       "failures_prevented_delta": {
-        "mean": 0.007008,
-        "ci_low": 9e-05,
-        "ci_high": 0.015114
+        "mean": -0.001763,
+        "ci_low": -0.018214,
+        "ci_high": 0.013518
       },
       "false_alarm_truck_rolls_delta": {
-        "mean": -0.433333,
-        "ci_low": -1.066667,
-        "ci_high": 0.233333
+        "mean": 0.833333,
+        "ci_low": 0.066667,
+        "ci_high": 1.633333
       }
     },
     "P4_minus_P4_no_physics_prior": {
       "failures_prevented_delta": {
-        "mean": -0.006351,
-        "ci_low": -0.00867,
-        "ci_high": -0.0043
+        "mean": -0.013498,
+        "ci_low": -0.027176,
+        "ci_high": -0.005104
       },
       "false_alarm_truck_rolls_delta": {
-        "mean": 0.633333,
-        "ci_low": 0.2,
-        "ci_high": 1.033333
+        "mean": 0.6,
+        "ci_low": 0.166667,
+        "ci_high": 1.0
       }
     },
     "P4_minus_P4_no_ensemble": {
       "failures_prevented_delta": {
-        "mean": -0.003236,
-        "ci_low": -0.005783,
-        "ci_high": -0.000983
+        "mean": -0.00099,
+        "ci_low": -0.009256,
+        "ci_high": 0.007536
       },
       "false_alarm_truck_rolls_delta": {
-        "mean": 0.466667,
-        "ci_low": -0.166667,
-        "ci_high": 1.066667
+        "mean": 0.133333,
+        "ci_low": -0.333333,
+        "ci_high": 0.566667
       }
     },
     "P4_minus_P4_no_probe_planner": {
       "failures_prevented_delta": {
-        "mean": -0.000273,
-        "ci_low": -0.000695,
-        "ci_high": 5.1e-05
+        "mean": -0.002719,
+        "ci_low": -0.005762,
+        "ci_high": -0.000653
       },
       "false_alarm_truck_rolls_delta": {
-        "mean": 0.9,
-        "ci_low": 0.633333,
-        "ci_high": 1.166667
+        "mean": 1.6,
+        "ci_low": 1.3,
+        "ci_high": 1.9
       }
     }
   },
@@ -677,16 +677,16 @@
       },
       "P2_lgbm_treeshap": {
         "mean_failures_prevented": 2e-06,
-        "mean_cost_inr": 600.0,
-        "mean_crew_hours": 0.15,
-        "mean_net_economic_value_inr": -599.15,
+        "mean_cost_inr": 816.67,
+        "mean_crew_hours": 0.2,
+        "mean_net_economic_value_inr": -815.68,
         "false_alarm_rate": 0.0
       },
       "P3_unconstrained_l1_cf": {
-        "mean_failures_prevented": 1e-06,
-        "mean_cost_inr": 583.33,
-        "mean_crew_hours": 0.13,
-        "mean_net_economic_value_inr": -582.72,
+        "mean_failures_prevented": 3e-06,
+        "mean_cost_inr": 800.0,
+        "mean_crew_hours": 0.18,
+        "mean_net_economic_value_inr": -798.78,
         "false_alarm_rate": 0.0
       },
       "P4_causaltwin": {
@@ -698,16 +698,16 @@
       },
       "P4_no_physics_prior": {
         "mean_failures_prevented": 0.0,
-        "mean_cost_inr": 213.33,
-        "mean_crew_hours": 0.13,
-        "mean_net_economic_value_inr": -213.33,
+        "mean_cost_inr": 53.33,
+        "mean_crew_hours": 0.03,
+        "mean_net_economic_value_inr": -53.33,
         "false_alarm_rate": 0.0
       },
       "P4_no_ensemble": {
         "mean_failures_prevented": 0.0,
-        "mean_cost_inr": 26.67,
-        "mean_crew_hours": 0.02,
-        "mean_net_economic_value_inr": -26.67,
+        "mean_cost_inr": 0.0,
+        "mean_crew_hours": 0.0,
+        "mean_net_economic_value_inr": 0.0,
         "false_alarm_rate": 0.0
       },
       "P4_no_probe_planner": {
@@ -734,60 +734,60 @@
         "false_alarm_rate": 0.0
       },
       "P1_threshold_80pct": {
-        "mean_failures_prevented": 0.012706,
-        "mean_cost_inr": 3500.0,
-        "mean_crew_hours": 3.0,
-        "mean_net_economic_value_inr": 2217.6,
-        "false_alarm_rate": 0.1
+        "mean_failures_prevented": 0.009544,
+        "mean_cost_inr": 3383.33,
+        "mean_crew_hours": 2.9,
+        "mean_net_economic_value_inr": 911.32,
+        "false_alarm_rate": 0.2667
       },
       "P2_lgbm_treeshap": {
-        "mean_failures_prevented": 0.012124,
-        "mean_cost_inr": 4150.0,
-        "mean_crew_hours": 1.37,
-        "mean_net_economic_value_inr": 1305.67,
-        "false_alarm_rate": 0.0333
+        "mean_failures_prevented": 0.008748,
+        "mean_cost_inr": 4116.67,
+        "mean_crew_hours": 1.43,
+        "mean_net_economic_value_inr": -180.16,
+        "false_alarm_rate": 0.1
       },
       "P3_unconstrained_l1_cf": {
-        "mean_failures_prevented": 0.011177,
-        "mean_cost_inr": 3816.67,
-        "mean_crew_hours": 1.82,
-        "mean_net_economic_value_inr": 1212.86,
-        "false_alarm_rate": 0.1
+        "mean_failures_prevented": 0.008132,
+        "mean_cost_inr": 4016.67,
+        "mean_crew_hours": 1.27,
+        "mean_net_economic_value_inr": -357.12,
+        "false_alarm_rate": 0.0667
       },
       "P4_causaltwin": {
-        "mean_failures_prevented": 0.012706,
-        "mean_cost_inr": 3500.0,
-        "mean_crew_hours": 3.0,
-        "mean_net_economic_value_inr": 2217.6,
-        "false_alarm_rate": 0.1
+        "mean_failures_prevented": 0.009724,
+        "mean_cost_inr": 3450.0,
+        "mean_crew_hours": 2.92,
+        "mean_net_economic_value_inr": 925.71,
+        "false_alarm_rate": 0.2667
       },
       "P4_no_physics_prior": {
-        "mean_failures_prevented": 0.012706,
-        "mean_cost_inr": 3500.0,
-        "mean_crew_hours": 3.0,
-        "mean_net_economic_value_inr": 2217.6,
-        "false_alarm_rate": 0.1
+        "mean_failures_prevented": 0.009868,
+        "mean_cost_inr": 3533.33,
+        "mean_crew_hours": 2.93,
+        "mean_net_economic_value_inr": 907.39,
+        "false_alarm_rate": 0.2667
       },
       "P4_no_ensemble": {
-        "mean_failures_prevented": 0.01266,
-        "mean_cost_inr": 3400.0,
-        "mean_crew_hours": 2.83,
-        "mean_net_economic_value_inr": 2297.21,
-        "false_alarm_rate": 0.1
+        "mean_failures_prevented": 0.009868,
+        "mean_cost_inr": 3533.33,
+        "mean_crew_hours": 2.93,
+        "mean_net_economic_value_inr": 907.39,
+        "false_alarm_rate": 0.2667
       },
       "P4_no_probe_planner": {
-        "mean_failures_prevented": 0.012706,
+        "mean_failures_prevented": 0.00988,
         "mean_cost_inr": 3500.0,
         "mean_crew_hours": 3.0,
-        "mean_net_economic_value_inr": 2217.6,
-        "false_alarm_rate": 0.1
+        "mean_net_economic_value_inr": 946.15,
+        "false_alarm_rate": 0.2667
       },
       "P5_oracle": {
-        "mean_failures_prevented": 0.012221,
-        "mean_cost_inr": 4133.33,
-        "mean_crew_hours": 1.0,
-        "mean_net_economic_value_inr": 1366.06,
-        "false_alarm_rate": 0.0
+        "mean_failures_prevented": 0.009372,
+        "mean_cost_inr": 4450.0,
+        "mean_crew_hours": 1.07,
+        "mean_net_economic_value_inr": -232.39,
+        "false_alarm_rate": 0.0333
       }
     },
     "heatwave_cluster": {
@@ -799,46 +799,46 @@
         "false_alarm_rate": 0.0
       },
       "P1_threshold_80pct": {
-        "mean_failures_prevented": 0.000536,
-        "mean_cost_inr": 1800.0,
-        "mean_crew_hours": 0.4,
-        "mean_net_economic_value_inr": -1558.62,
+        "mean_failures_prevented": 0.000351,
+        "mean_cost_inr": 900.0,
+        "mean_crew_hours": 0.2,
+        "mean_net_economic_value_inr": -742.26,
         "false_alarm_rate": 0.0
       },
       "P2_lgbm_treeshap": {
-        "mean_failures_prevented": 0.000501,
-        "mean_cost_inr": 2300.0,
-        "mean_crew_hours": 0.52,
-        "mean_net_economic_value_inr": -2074.51,
-        "false_alarm_rate": 0.0
+        "mean_failures_prevented": 0.000815,
+        "mean_cost_inr": 2866.67,
+        "mean_crew_hours": 0.72,
+        "mean_net_economic_value_inr": -2499.96,
+        "false_alarm_rate": 0.0333
       },
       "P3_unconstrained_l1_cf": {
-        "mean_failures_prevented": 0.000352,
-        "mean_cost_inr": 1533.33,
-        "mean_crew_hours": 0.35,
-        "mean_net_economic_value_inr": -1374.78,
-        "false_alarm_rate": 0.0
+        "mean_failures_prevented": 0.000579,
+        "mean_cost_inr": 2400.0,
+        "mean_crew_hours": 0.77,
+        "mean_net_economic_value_inr": -2139.36,
+        "false_alarm_rate": 0.1
       },
       "P4_causaltwin": {
         "mean_failures_prevented": 0.0,
-        "mean_cost_inr": 516.67,
-        "mean_crew_hours": 0.32,
-        "mean_net_economic_value_inr": -516.67,
-        "false_alarm_rate": 0.2333
+        "mean_cost_inr": 1200.0,
+        "mean_crew_hours": 0.73,
+        "mean_net_economic_value_inr": -1200.0,
+        "false_alarm_rate": 0.5333
       },
       "P4_no_physics_prior": {
-        "mean_failures_prevented": 0.000195,
-        "mean_cost_inr": 283.33,
-        "mean_crew_hours": 0.07,
-        "mean_net_economic_value_inr": -195.54,
-        "false_alarm_rate": 0.0
+        "mean_failures_prevented": 0.0,
+        "mean_cost_inr": 833.33,
+        "mean_crew_hours": 0.5,
+        "mean_net_economic_value_inr": -833.33,
+        "false_alarm_rate": 0.3333
       },
       "P4_no_ensemble": {
-        "mean_failures_prevented": 0.000295,
-        "mean_cost_inr": 933.33,
-        "mean_crew_hours": 0.4,
-        "mean_net_economic_value_inr": -800.76,
-        "false_alarm_rate": 0.2
+        "mean_failures_prevented": 6.5e-05,
+        "mean_cost_inr": 800.0,
+        "mean_crew_hours": 0.45,
+        "mean_net_economic_value_inr": -770.93,
+        "false_alarm_rate": 0.3333
       },
       "P4_no_probe_planner": {
         "mean_failures_prevented": 0.0,
@@ -848,10 +848,10 @@
         "false_alarm_rate": 0.0
       },
       "P5_oracle": {
-        "mean_failures_prevented": 0.000915,
-        "mean_cost_inr": 2000.0,
-        "mean_crew_hours": 0.5,
-        "mean_net_economic_value_inr": -1588.16,
+        "mean_failures_prevented": 0.001086,
+        "mean_cost_inr": 2883.33,
+        "mean_crew_hours": 0.65,
+        "mean_net_economic_value_inr": -2394.51,
         "false_alarm_rate": 0.0
       }
     },
@@ -864,46 +864,46 @@
         "false_alarm_rate": 0.0
       },
       "P1_threshold_80pct": {
-        "mean_failures_prevented": 0.000347,
-        "mean_cost_inr": 1200.0,
-        "mean_crew_hours": 0.27,
-        "mean_net_economic_value_inr": -1043.7,
+        "mean_failures_prevented": 0.000255,
+        "mean_cost_inr": 600.0,
+        "mean_crew_hours": 0.13,
+        "mean_net_economic_value_inr": -485.43,
         "false_alarm_rate": 0.0
       },
       "P2_lgbm_treeshap": {
-        "mean_failures_prevented": 0.00062,
-        "mean_cost_inr": 2116.67,
+        "mean_failures_prevented": 0.000761,
+        "mean_cost_inr": 2433.33,
         "mean_crew_hours": 0.55,
-        "mean_net_economic_value_inr": -1837.61,
-        "false_alarm_rate": 0.0333
+        "mean_net_economic_value_inr": -2091.08,
+        "false_alarm_rate": 0.0
       },
       "P3_unconstrained_l1_cf": {
-        "mean_failures_prevented": 0.000562,
-        "mean_cost_inr": 2583.33,
-        "mean_crew_hours": 0.65,
-        "mean_net_economic_value_inr": -2330.22,
-        "false_alarm_rate": 0.0333
+        "mean_failures_prevented": 0.000687,
+        "mean_cost_inr": 2533.33,
+        "mean_crew_hours": 0.72,
+        "mean_net_economic_value_inr": -2223.97,
+        "false_alarm_rate": 0.0667
       },
       "P4_causaltwin": {
         "mean_failures_prevented": 0.0,
-        "mean_cost_inr": 733.33,
-        "mean_crew_hours": 0.48,
-        "mean_net_economic_value_inr": -733.33,
-        "false_alarm_rate": 0.4667
+        "mean_cost_inr": 850.0,
+        "mean_crew_hours": 0.55,
+        "mean_net_economic_value_inr": -850.0,
+        "false_alarm_rate": 0.5
       },
       "P4_no_physics_prior": {
         "mean_failures_prevented": 0.0,
-        "mean_cost_inr": 216.67,
-        "mean_crew_hours": 0.13,
-        "mean_net_economic_value_inr": -216.67,
-        "false_alarm_rate": 0.1
+        "mean_cost_inr": 433.33,
+        "mean_crew_hours": 0.27,
+        "mean_net_economic_value_inr": -433.33,
+        "false_alarm_rate": 0.2
       },
       "P4_no_ensemble": {
         "mean_failures_prevented": 0.0,
-        "mean_cost_inr": 526.67,
-        "mean_crew_hours": 0.33,
-        "mean_net_economic_value_inr": -526.67,
-        "false_alarm_rate": 0.2667
+        "mean_cost_inr": 850.0,
+        "mean_crew_hours": 0.53,
+        "mean_net_economic_value_inr": -850.0,
+        "false_alarm_rate": 0.4333
       },
       "P4_no_probe_planner": {
         "mean_failures_prevented": 0.0,
@@ -913,10 +913,10 @@
         "false_alarm_rate": 0.0
       },
       "P5_oracle": {
-        "mean_failures_prevented": 0.000855,
-        "mean_cost_inr": 2000.0,
-        "mean_crew_hours": 0.5,
-        "mean_net_economic_value_inr": -1615.16,
+        "mean_failures_prevented": 0.000943,
+        "mean_cost_inr": 2583.33,
+        "mean_crew_hours": 0.58,
+        "mean_net_economic_value_inr": -2159.0,
         "false_alarm_rate": 0.0
       }
     },
@@ -936,25 +936,25 @@
         "false_alarm_rate": 0.0
       },
       "P2_lgbm_treeshap": {
-        "mean_failures_prevented": 0.0002,
-        "mean_cost_inr": 1116.67,
-        "mean_crew_hours": 0.33,
-        "mean_net_economic_value_inr": -1026.68,
-        "false_alarm_rate": 0.0333
+        "mean_failures_prevented": 0.000141,
+        "mean_cost_inr": 866.67,
+        "mean_crew_hours": 0.2,
+        "mean_net_economic_value_inr": -803.34,
+        "false_alarm_rate": 0.0
       },
       "P3_unconstrained_l1_cf": {
-        "mean_failures_prevented": 3.5e-05,
-        "mean_cost_inr": 700.0,
-        "mean_crew_hours": 0.23,
-        "mean_net_economic_value_inr": -684.26,
+        "mean_failures_prevented": 0.000168,
+        "mean_cost_inr": 916.67,
+        "mean_crew_hours": 0.28,
+        "mean_net_economic_value_inr": -840.95,
         "false_alarm_rate": 0.0333
       },
       "P4_causaltwin": {
         "mean_failures_prevented": 0.0,
-        "mean_cost_inr": 200.0,
-        "mean_crew_hours": 0.13,
-        "mean_net_economic_value_inr": -200.0,
-        "false_alarm_rate": 0.1333
+        "mean_cost_inr": 100.0,
+        "mean_crew_hours": 0.07,
+        "mean_net_economic_value_inr": -100.0,
+        "false_alarm_rate": 0.0667
       },
       "P4_no_physics_prior": {
         "mean_failures_prevented": 0.0,
@@ -965,10 +965,10 @@
       },
       "P4_no_ensemble": {
         "mean_failures_prevented": 0.0,
-        "mean_cost_inr": 316.67,
-        "mean_crew_hours": 0.2,
-        "mean_net_economic_value_inr": -316.67,
-        "false_alarm_rate": 0.1667
+        "mean_cost_inr": 150.0,
+        "mean_crew_hours": 0.1,
+        "mean_net_economic_value_inr": -150.0,
+        "false_alarm_rate": 0.1
       },
       "P4_no_probe_planner": {
         "mean_failures_prevented": 0.0,
@@ -978,10 +978,10 @@
         "false_alarm_rate": 0.0
       },
       "P5_oracle": {
-        "mean_failures_prevented": 0.000433,
-        "mean_cost_inr": 1533.33,
-        "mean_crew_hours": 0.38,
-        "mean_net_economic_value_inr": -1338.47,
+        "mean_failures_prevented": 0.000354,
+        "mean_cost_inr": 1366.67,
+        "mean_crew_hours": 0.32,
+        "mean_net_economic_value_inr": -1207.22,
         "false_alarm_rate": 0.0
       }
     },
@@ -1001,52 +1001,52 @@
         "false_alarm_rate": 0.0
       },
       "P2_lgbm_treeshap": {
-        "mean_failures_prevented": 0.001949,
-        "mean_cost_inr": 2050.0,
-        "mean_crew_hours": 0.62,
-        "mean_net_economic_value_inr": -1173.05,
-        "false_alarm_rate": 0.0667
+        "mean_failures_prevented": 0.001695,
+        "mean_cost_inr": 1816.67,
+        "mean_crew_hours": 0.48,
+        "mean_net_economic_value_inr": -1054.04,
+        "false_alarm_rate": 0.0333
       },
       "P3_unconstrained_l1_cf": {
-        "mean_failures_prevented": 0.002622,
-        "mean_cost_inr": 2683.33,
-        "mean_crew_hours": 0.6,
-        "mean_net_economic_value_inr": -1503.48,
+        "mean_failures_prevented": 0.002564,
+        "mean_cost_inr": 2616.67,
+        "mean_crew_hours": 0.58,
+        "mean_net_economic_value_inr": -1462.76,
         "false_alarm_rate": 0.0
       },
       "P4_causaltwin": {
-        "mean_failures_prevented": 0.000625,
-        "mean_cost_inr": 416.67,
-        "mean_crew_hours": 0.1,
-        "mean_net_economic_value_inr": -135.22,
+        "mean_failures_prevented": 0.000277,
+        "mean_cost_inr": 216.67,
+        "mean_crew_hours": 0.05,
+        "mean_net_economic_value_inr": -91.96,
         "false_alarm_rate": 0.0
       },
       "P4_no_physics_prior": {
-        "mean_failures_prevented": 0.00198,
-        "mean_cost_inr": 2266.67,
-        "mean_crew_hours": 0.58,
-        "mean_net_economic_value_inr": -1375.55,
-        "false_alarm_rate": 0.0333
+        "mean_failures_prevented": 0.000743,
+        "mean_cost_inr": 1133.33,
+        "mean_crew_hours": 0.33,
+        "mean_net_economic_value_inr": -799.03,
+        "false_alarm_rate": 0.0
       },
       "P4_no_ensemble": {
-        "mean_failures_prevented": 0.002104,
-        "mean_cost_inr": 1266.67,
-        "mean_crew_hours": 0.32,
-        "mean_net_economic_value_inr": -319.97,
+        "mean_failures_prevented": 0.000551,
+        "mean_cost_inr": 633.33,
+        "mean_crew_hours": 0.15,
+        "mean_net_economic_value_inr": -385.46,
         "false_alarm_rate": 0.0
       },
       "P4_no_probe_planner": {
-        "mean_failures_prevented": 0.000625,
-        "mean_cost_inr": 416.67,
-        "mean_crew_hours": 0.1,
-        "mean_net_economic_value_inr": -135.22,
+        "mean_failures_prevented": 0.000277,
+        "mean_cost_inr": 216.67,
+        "mean_crew_hours": 0.05,
+        "mean_net_economic_value_inr": -91.96,
         "false_alarm_rate": 0.0
       },
       "P5_oracle": {
-        "mean_failures_prevented": 0.003492,
-        "mean_cost_inr": 2666.67,
-        "mean_crew_hours": 0.63,
-        "mean_net_economic_value_inr": -1095.04,
+        "mean_failures_prevented": 0.003619,
+        "mean_cost_inr": 4033.33,
+        "mean_crew_hours": 0.9,
+        "mean_net_economic_value_inr": -2404.86,
         "false_alarm_rate": 0.0
       }
     }
@@ -1090,14 +1090,14 @@
             "ci_high": 0.0
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.105003,
-            "ci_low": 0.094503,
-            "ci_high": 0.11645
+            "mean": 0.105777,
+            "ci_low": 0.094772,
+            "ci_high": 0.118293
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": -39698.605,
-            "ci_low": -45325.192875,
-            "ci_high": -34901.401
+            "mean": -43200.35,
+            "ci_low": -50518.951625,
+            "ci_high": -34367.34675
           },
           "abstention_rate": {
             "mean": 0.0,
@@ -1110,49 +1110,49 @@
         "P1_threshold_80pct": {
           "n_seeds": 10,
           "failures_prevented": {
-            "mean": 0.079981,
-            "ci_low": 0.072456,
-            "ci_high": 0.086436
+            "mean": 0.060657,
+            "ci_low": 0.049186,
+            "ci_high": 0.071305
           },
           "total_cost_inr": {
-            "mean": 32100.0,
-            "ci_low": 29550.0,
-            "ci_high": 34650.0
+            "mean": 28550.0,
+            "ci_low": 28000.0,
+            "ci_high": 29650.0
           },
           "total_crew_hours": {
-            "mean": 23.8,
-            "ci_low": 23.5,
+            "mean": 23.9,
+            "ci_low": 23.7,
             "ci_high": 24.0
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 412661.016,
-            "ci_low": 357720.1844,
-            "ci_high": 474478.367
+            "mean": 542173.336,
+            "ci_low": 411693.7887,
+            "ci_high": 736422.514875
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.25378,
-            "ci_low": 0.221599,
-            "ci_high": 0.282433
+            "mean": 0.21347,
+            "ci_low": 0.17128,
+            "ci_high": 0.25233
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 0.33588,
-            "ci_low": 0.303868,
-            "ci_high": 0.363629
+            "mean": 0.25371,
+            "ci_low": 0.20511,
+            "ci_high": 0.297285
           },
           "false_alarm_truck_rolls": {
-            "mean": 3.4,
-            "ci_low": 2.5,
-            "ci_high": 4.3
+            "mean": 3.8,
+            "ci_low": 2.7,
+            "ci_high": 5.0
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.025022,
-            "ci_low": 0.016456,
-            "ci_high": 0.034012
+            "mean": 0.045121,
+            "ci_low": 0.027361,
+            "ci_high": 0.066069
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": -43590.145,
-            "ci_low": -46516.011875,
-            "ci_high": -40443.923625
+            "mean": -41945.865,
+            "ci_low": -50355.45975,
+            "ci_high": -29732.42775
           },
           "abstention_rate": {
             "mean": 0.0,
@@ -1165,49 +1165,49 @@
         "P2_lgbm_treeshap": {
           "n_seeds": 10,
           "failures_prevented": {
-            "mean": 0.078214,
-            "ci_low": 0.069287,
-            "ci_high": 0.086028
+            "mean": 0.061249,
+            "ci_low": 0.049322,
+            "ci_high": 0.071809
           },
           "total_cost_inr": {
-            "mean": 65250.0,
-            "ci_low": 56597.5,
-            "ci_high": 74603.75
+            "mean": 66250.0,
+            "ci_low": 57248.75,
+            "ci_high": 75800.0
           },
           "total_crew_hours": {
-            "mean": 23.65,
-            "ci_low": 23.4,
-            "ci_high": 23.9
+            "mean": 23.35,
+            "ci_low": 22.8,
+            "ci_high": 23.85
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 848058.941,
-            "ci_low": 737259.19415,
-            "ci_high": 951414.560575
+            "mean": 1215602.359,
+            "ci_low": 921277.7858,
+            "ci_high": 1608858.21645
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.12434,
-            "ci_low": 0.106919,
-            "ci_high": 0.145022
+            "mean": 0.0967,
+            "ci_low": 0.074209,
+            "ci_high": 0.12008
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 0.33091,
-            "ci_low": 0.291597,
-            "ci_high": 0.364953
+            "mean": 0.26088,
+            "ci_low": 0.214439,
+            "ci_high": 0.304362
           },
           "false_alarm_truck_rolls": {
-            "mean": 3.0,
-            "ci_low": 2.1,
-            "ci_high": 3.9
+            "mean": 2.7,
+            "ci_low": 1.9,
+            "ci_high": 3.3
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.026789,
-            "ci_low": 0.016594,
-            "ci_high": 0.037103
+            "mean": 0.044528,
+            "ci_low": 0.025568,
+            "ci_high": 0.066755
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": -9644.95,
-            "ci_low": -19027.89,
-            "ci_high": -241.473375
+            "mean": -4512.85,
+            "ci_low": -15060.392625,
+            "ci_high": 7046.1965
           },
           "abstention_rate": {
             "mean": 0.0,
@@ -1220,49 +1220,49 @@
         "P3_unconstrained_l1_cf": {
           "n_seeds": 10,
           "failures_prevented": {
-            "mean": 0.076941,
-            "ci_low": 0.068672,
-            "ci_high": 0.085102
+            "mean": 0.061163,
+            "ci_low": 0.045047,
+            "ci_high": 0.073622
           },
           "total_cost_inr": {
-            "mean": 60000.0,
-            "ci_low": 55400.0,
-            "ci_high": 64550.0
+            "mean": 63650.0,
+            "ci_low": 57000.0,
+            "ci_high": 70001.25
           },
           "total_crew_hours": {
-            "mean": 23.25,
-            "ci_low": 22.65,
-            "ci_high": 23.7
+            "mean": 23.75,
+            "ci_low": 23.45,
+            "ci_high": 23.95
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 807918.627,
-            "ci_low": 693770.959,
-            "ci_high": 923640.25325
+            "mean": 4557810.048,
+            "ci_low": 860408.4425,
+            "ci_high": 11834096.058325
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.1308,
-            "ci_low": 0.112475,
-            "ci_high": 0.150951
+            "mean": 0.09888,
+            "ci_low": 0.07176,
+            "ci_high": 0.12036
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 0.33216,
-            "ci_low": 0.293337,
-            "ci_high": 0.367951
+            "mean": 0.25737,
+            "ci_low": 0.189669,
+            "ci_high": 0.31003
           },
           "false_alarm_truck_rolls": {
-            "mean": 3.1,
-            "ci_low": 2.4,
-            "ci_high": 3.8
+            "mean": 2.8,
+            "ci_low": 2.0,
+            "ci_high": 3.6
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.028062,
-            "ci_low": 0.018487,
-            "ci_high": 0.037292
+            "mean": 0.044615,
+            "ci_low": 0.023765,
+            "ci_high": 0.07064
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": -14321.785,
-            "ci_low": -20121.357375,
-            "ci_high": -8561.244375
+            "mean": -7073.925,
+            "ci_low": -18885.91175,
+            "ci_high": 9140.16
           },
           "abstention_rate": {
             "mean": 0.0,
@@ -1275,77 +1275,77 @@
         "P4_causaltwin": {
           "n_seeds": 10,
           "failures_prevented": {
-            "mean": 0.076798,
-            "ci_low": 0.065247,
-            "ci_high": 0.086034
+            "mean": 0.055053,
+            "ci_low": 0.043599,
+            "ci_high": 0.066293
           },
           "total_cost_inr": {
-            "mean": 26550.0,
-            "ci_low": 20750.0,
-            "ci_high": 32251.25
+            "mean": 25550.0,
+            "ci_low": 20950.0,
+            "ci_high": 30150.0
           },
           "total_crew_hours": {
-            "mean": 17.85,
-            "ci_low": 15.05,
-            "ci_high": 20.75125
+            "mean": 17.5,
+            "ci_low": 14.39875,
+            "ci_high": 20.45
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 359877.231,
-            "ci_low": 280170.3848,
-            "ci_high": 446249.52525
+            "mean": 491299.259,
+            "ci_low": 417350.606325,
+            "ci_high": 564553.836425
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.32218,
-            "ci_low": 0.248253,
-            "ci_high": 0.403886
+            "mean": 0.2166,
+            "ci_low": 0.183902,
+            "ci_high": 0.250575
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 0.45294,
-            "ci_low": 0.369547,
-            "ci_high": 0.53753
+            "mean": 0.32066,
+            "ci_low": 0.261607,
+            "ci_high": 0.384244
           },
           "false_alarm_truck_rolls": {
-            "mean": 2.5,
-            "ci_low": 1.7,
-            "ci_high": 3.2
+            "mean": 3.5,
+            "ci_low": 2.3975,
+            "ci_high": 4.7
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.028205,
-            "ci_low": 0.017804,
-            "ci_high": 0.038118
+            "mean": 0.050724,
+            "ci_low": 0.032715,
+            "ci_high": 0.070635
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": -47707.795,
-            "ci_low": -52520.169375,
-            "ci_high": -42506.027625
+            "mean": -42423.93,
+            "ci_low": -49331.85325,
+            "ci_high": -33244.2075
           },
           "abstention_rate": {
-            "mean": 0.0125,
-            "ci_low": 0.005,
-            "ci_high": 0.02
+            "mean": 0.0325,
+            "ci_low": 0.0225,
+            "ci_high": 0.0425
           },
           "twin_interval_coverage": {
-            "mean": 0.8225,
-            "ci_low": 0.7725,
-            "ci_high": 0.8625
+            "mean": 0.805,
+            "ci_low": 0.7675,
+            "ci_high": 0.835
           },
           "twin_interval_width_c": {
-            "mean": 21.437,
-            "ci_low": 19.34,
-            "ci_high": 23.872025
+            "mean": 21.026,
+            "ci_low": 19.172775,
+            "ci_high": 23.281075
           }
         },
         "P5_oracle": {
           "n_seeds": 10,
           "failures_prevented": {
-            "mean": 0.105003,
-            "ci_low": 0.093878,
-            "ci_high": 0.116826
+            "mean": 0.105777,
+            "ci_low": 0.093963,
+            "ci_high": 0.118254
           },
           "total_cost_inr": {
-            "mean": 86950.0,
-            "ci_low": 82248.75,
-            "ci_high": 91302.5
+            "mean": 90800.0,
+            "ci_low": 84798.75,
+            "ci_high": 96000.0
           },
           "total_crew_hours": {
             "mean": 24.0,
@@ -1353,24 +1353,24 @@
             "ci_high": 24.0
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 848470.558,
-            "ci_low": 766613.682525,
-            "ci_high": 941204.558275
+            "mean": 886895.394,
+            "ci_low": 777021.41745,
+            "ci_high": 994881.48025
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.1208,
-            "ci_low": 0.109529,
-            "ci_high": 0.131383
+            "mean": 0.11792,
+            "ci_low": 0.10255,
+            "ci_high": 0.136855
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 0.43753,
-            "ci_low": 0.390887,
-            "ci_high": 0.486921
+            "mean": 0.44073,
+            "ci_low": 0.393467,
+            "ci_high": 0.494954
           },
           "false_alarm_truck_rolls": {
-            "mean": 0.1,
+            "mean": 0.2,
             "ci_low": 0.0,
-            "ci_high": 0.3
+            "ci_high": 0.6
           },
           "regret_failures_vs_oracle": {
             "mean": 0.0,
@@ -1430,14 +1430,14 @@
             "ci_high": 0.0
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.203672,
-            "ci_low": 0.193197,
-            "ci_high": 0.215442
+            "mean": 0.213477,
+            "ci_low": 0.201349,
+            "ci_high": 0.225628
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": 4519.006667,
-            "ci_low": -240.629458,
-            "ci_high": 9548.65525
+            "mean": 5564.71,
+            "ci_low": 68.084375,
+            "ci_high": 11254.744
           },
           "abstention_rate": {
             "mean": 0.0,
@@ -1450,49 +1450,49 @@
         "P1_threshold_80pct": {
           "n_seeds": 30,
           "failures_prevented": {
-            "mean": 0.148464,
-            "ci_low": 0.138715,
-            "ci_high": 0.15714
+            "mean": 0.118565,
+            "ci_low": 0.103203,
+            "ci_high": 0.131962
           },
           "total_cost_inr": {
-            "mean": 32366.666667,
-            "ci_low": 30516.666667,
-            "ci_high": 34366.666667
+            "mean": 29400.0,
+            "ci_low": 28366.666667,
+            "ci_high": 30583.333333
           },
           "total_crew_hours": {
-            "mean": 23.933333,
-            "ci_low": 23.833333,
-            "ci_high": 24.0
+            "mean": 23.866667,
+            "ci_low": 23.733333,
+            "ci_high": 23.966667
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 224513.589333,
-            "ci_low": 206093.138008,
-            "ci_high": 244702.128167
+            "mean": 308433.326667,
+            "ci_low": 240223.31495,
+            "ci_high": 410949.708625
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.46732,
-            "ci_low": 0.432264,
-            "ci_high": 0.49919
+            "mean": 0.40571,
+            "ci_low": 0.356689,
+            "ci_high": 0.45436
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 0.620343,
-            "ci_low": 0.58107,
-            "ci_high": 0.657151
+            "mean": 0.49696,
+            "ci_low": 0.438627,
+            "ci_high": 0.552595
           },
           "false_alarm_truck_rolls": {
-            "mean": 1.466667,
-            "ci_low": 0.966667,
-            "ci_high": 2.0
+            "mean": 2.433333,
+            "ci_low": 1.8,
+            "ci_high": 3.100833
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.055207,
-            "ci_low": 0.045016,
-            "ci_high": 0.066651
+            "mean": 0.094911,
+            "ci_low": 0.074341,
+            "ci_high": 0.118425
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": -29923.156667,
-            "ci_low": -34261.044083,
-            "ci_high": -25663.228625
+            "mean": -18389.675,
+            "ci_low": -26991.626417,
+            "ci_high": -8541.899708
           },
           "abstention_rate": {
             "mean": 0.0,
@@ -1505,49 +1505,49 @@
         "P2_lgbm_treeshap": {
           "n_seeds": 30,
           "failures_prevented": {
-            "mean": 0.153793,
-            "ci_low": 0.142954,
-            "ci_high": 0.163379
+            "mean": 0.131008,
+            "ci_low": 0.115487,
+            "ci_high": 0.145713
           },
           "total_cost_inr": {
-            "mean": 66883.333333,
-            "ci_low": 61450.0,
-            "ci_high": 72601.25
+            "mean": 67816.666667,
+            "ci_low": 62432.916667,
+            "ci_high": 73800.0
           },
           "total_crew_hours": {
-            "mean": 23.45,
-            "ci_low": 23.183333,
-            "ci_high": 23.683333
+            "mean": 23.3,
+            "ci_low": 22.95,
+            "ci_high": 23.6
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 445064.152667,
-            "ci_low": 406350.411925,
-            "ci_high": 491241.196925
+            "mean": 615428.996667,
+            "ci_low": 493137.039717,
+            "ci_high": 793851.853675
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.237107,
-            "ci_low": 0.218378,
-            "ci_high": 0.255787
+            "mean": 0.198107,
+            "ci_low": 0.174503,
+            "ci_high": 0.222034
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 0.656563,
-            "ci_low": 0.609773,
-            "ci_high": 0.697401
+            "mean": 0.563723,
+            "ci_low": 0.497983,
+            "ci_high": 0.625975
           },
           "false_alarm_truck_rolls": {
-            "mean": 2.133333,
-            "ci_low": 1.6,
-            "ci_high": 2.666667
+            "mean": 2.1,
+            "ci_low": 1.633333,
+            "ci_high": 2.566667
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.049878,
-            "ci_low": 0.039214,
-            "ci_high": 0.061262
+            "mean": 0.082468,
+            "ci_low": 0.059396,
+            "ci_high": 0.106435
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": 2195.325,
-            "ci_low": -3523.810167,
-            "ci_high": 8063.543833
+            "mean": 14427.611667,
+            "ci_low": 4697.636583,
+            "ci_high": 25519.315542
           },
           "abstention_rate": {
             "mean": 0.0,
@@ -1560,49 +1560,49 @@
         "P3_unconstrained_l1_cf": {
           "n_seeds": 30,
           "failures_prevented": {
-            "mean": 0.150339,
-            "ci_low": 0.141486,
-            "ci_high": 0.15945
+            "mean": 0.131736,
+            "ci_low": 0.115908,
+            "ci_high": 0.146767
           },
           "total_cost_inr": {
-            "mean": 64533.333333,
-            "ci_low": 60432.5,
-            "ci_high": 69050.833333
+            "mean": 67116.666667,
+            "ci_low": 62866.666667,
+            "ci_high": 71467.083333
           },
           "total_crew_hours": {
-            "mean": 23.533333,
-            "ci_low": 23.233333,
-            "ci_high": 23.766667
+            "mean": 23.666667,
+            "ci_low": 23.483333,
+            "ci_high": 23.816667
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 437426.826333,
-            "ci_low": 404614.4873,
-            "ci_high": 468972.624167
+            "mean": 1502243.186667,
+            "ci_low": 478602.615417,
+            "ci_high": 3505243.389942
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.23822,
-            "ci_low": 0.221504,
-            "ci_high": 0.256267
+            "mean": 0.200377,
+            "ci_low": 0.1754,
+            "ci_high": 0.222308
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 0.639007,
-            "ci_low": 0.598886,
-            "ci_high": 0.677116
+            "mean": 0.55729,
+            "ci_low": 0.491766,
+            "ci_high": 0.621486
           },
           "false_alarm_truck_rolls": {
-            "mean": 2.4,
-            "ci_low": 1.933333,
-            "ci_high": 2.9
+            "mean": 2.333333,
+            "ci_low": 1.866667,
+            "ci_high": 2.833333
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.053333,
-            "ci_low": 0.042558,
-            "ci_high": 0.064031
+            "mean": 0.081741,
+            "ci_low": 0.060769,
+            "ci_high": 0.105932
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": 1399.985,
-            "ci_low": -3882.133167,
-            "ci_high": 7020.410083
+            "mean": 13400.326667,
+            "ci_low": 3557.6425,
+            "ci_high": 24753.067292
           },
           "abstention_rate": {
             "mean": 0.0,
@@ -1615,77 +1615,77 @@
         "P4_causaltwin": {
           "n_seeds": 30,
           "failures_prevented": {
-            "mean": 0.157346,
-            "ci_low": 0.149803,
-            "ci_high": 0.165321
+            "mean": 0.129973,
+            "ci_low": 0.113347,
+            "ci_high": 0.144547
           },
           "total_cost_inr": {
-            "mean": 35566.666667,
-            "ci_low": 31949.583333,
-            "ci_high": 39267.083333
+            "mean": 34733.333333,
+            "ci_low": 31582.916667,
+            "ci_high": 37833.75
           },
           "total_crew_hours": {
-            "mean": 20.933333,
-            "ci_low": 19.516667,
-            "ci_high": 22.13375
+            "mean": 21.266667,
+            "ci_low": 20.15,
+            "ci_high": 22.316667
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 225937.538333,
-            "ci_low": 206975.228975,
-            "ci_high": 246566.246
+            "mean": 332676.035667,
+            "ci_low": 252554.33055,
+            "ci_high": 458326.474283
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.468923,
-            "ci_low": 0.430986,
-            "ci_high": 0.509378
+            "mean": 0.38525,
+            "ci_low": 0.337864,
+            "ci_high": 0.430881
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 0.76737,
-            "ci_low": 0.722414,
-            "ci_high": 0.815164
+            "mean": 0.615647,
+            "ci_low": 0.546453,
+            "ci_high": 0.683634
           },
           "false_alarm_truck_rolls": {
-            "mean": 1.966667,
-            "ci_low": 1.5,
-            "ci_high": 2.466667
+            "mean": 3.166667,
+            "ci_low": 2.566667,
+            "ci_high": 3.8
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.046325,
-            "ci_low": 0.036318,
-            "ci_high": 0.05667
+            "mean": 0.083504,
+            "ci_low": 0.063264,
+            "ci_high": 0.107968
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": -30720.056667,
-            "ci_low": -34760.139792,
-            "ci_high": -26519.482083
+            "mean": -18189.851667,
+            "ci_low": -26879.255833,
+            "ci_high": -8039.482042
           },
           "abstention_rate": {
-            "mean": 0.025833,
-            "ci_low": 0.019167,
-            "ci_high": 0.0325
+            "mean": 0.044167,
+            "ci_low": 0.035833,
+            "ci_high": 0.053333
           },
           "twin_interval_coverage": {
-            "mean": 0.839167,
-            "ci_low": 0.8125,
-            "ci_high": 0.861667
+            "mean": 0.828333,
+            "ci_low": 0.803333,
+            "ci_high": 0.8525
           },
           "twin_interval_width_c": {
-            "mean": 21.438667,
-            "ci_low": 20.110275,
-            "ci_high": 22.775092
+            "mean": 21.323667,
+            "ci_low": 20.067583,
+            "ci_high": 22.541717
           }
         },
         "P5_oracle": {
           "n_seeds": 30,
           "failures_prevented": {
-            "mean": 0.203672,
-            "ci_low": 0.193295,
-            "ci_high": 0.215945
+            "mean": 0.213477,
+            "ci_low": 0.202375,
+            "ci_high": 0.226051
           },
           "total_cost_inr": {
-            "mean": 87133.333333,
-            "ci_low": 83548.75,
-            "ci_high": 90567.083333
+            "mean": 90500.0,
+            "ci_low": 87432.916667,
+            "ci_high": 93366.666667
           },
           "total_crew_hours": {
             "mean": 24.0,
@@ -1693,24 +1693,24 @@
             "ci_high": 24.0
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 434347.475,
-            "ci_low": 411847.428908,
-            "ci_high": 456736.601292
+            "mean": 433152.361667,
+            "ci_low": 407528.3092,
+            "ci_high": 459902.228325
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.23503,
-            "ci_low": 0.223337,
-            "ci_high": 0.247028
+            "mean": 0.237357,
+            "ci_low": 0.224151,
+            "ci_high": 0.251701
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 0.848623,
-            "ci_low": 0.803795,
-            "ci_high": 0.894724
+            "mean": 0.889487,
+            "ci_low": 0.841619,
+            "ci_high": 0.940903
           },
           "false_alarm_truck_rolls": {
-            "mean": 0.0,
+            "mean": 0.033333,
             "ci_low": 0.0,
-            "ci_high": 0.0
+            "ci_high": 0.1
           },
           "regret_failures_vs_oracle": {
             "mean": 0.0,
@@ -1770,14 +1770,14 @@
             "ci_high": 0.0
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.324912,
-            "ci_low": 0.289414,
-            "ci_high": 0.364132
+            "mean": 0.325998,
+            "ci_low": 0.289291,
+            "ci_high": 0.372381
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": 58309.77,
-            "ci_low": 43087.646625,
-            "ci_high": 72980.349875
+            "mean": 53948.425,
+            "ci_low": 38073.8525,
+            "ci_high": 73580.537
           },
           "abstention_rate": {
             "mean": 0.0,
@@ -1790,49 +1790,49 @@
         "P1_threshold_80pct": {
           "n_seeds": 10,
           "failures_prevented": {
-            "mean": 0.233865,
-            "ci_low": 0.21411,
-            "ci_high": 0.251578
+            "mean": 0.17606,
+            "ci_low": 0.131717,
+            "ci_high": 0.213087
           },
           "total_cost_inr": {
-            "mean": 32100.0,
-            "ci_low": 29550.0,
-            "ci_high": 34650.0
+            "mean": 28550.0,
+            "ci_low": 28000.0,
+            "ci_high": 29650.0
           },
           "total_crew_hours": {
-            "mean": 23.8,
-            "ci_low": 23.5,
+            "mean": 23.9,
+            "ci_low": 23.7,
             "ci_high": 24.0
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 140076.812,
-            "ci_low": 123576.344575,
-            "ci_high": 158556.02955
+            "mean": 279550.128,
+            "ci_low": 138277.00985,
+            "ci_high": 540278.866925
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.74066,
-            "ci_low": 0.65506,
-            "ci_high": 0.813504
+            "mean": 0.61904,
+            "ci_low": 0.469354,
+            "ci_high": 0.748382
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 0.98214,
-            "ci_low": 0.899507,
-            "ci_high": 1.060022
+            "mean": 0.73657,
+            "ci_low": 0.550792,
+            "ci_high": 0.888169
           },
           "false_alarm_truck_rolls": {
-            "mean": 1.3,
-            "ci_low": 0.4,
-            "ci_high": 2.3
+            "mean": 1.5,
+            "ci_low": 0.5,
+            "ci_high": 2.9
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.091047,
-            "ci_low": 0.05917,
-            "ci_high": 0.125143
+            "mean": 0.149938,
+            "ci_low": 0.08635,
+            "ci_high": 0.230225
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": -14829.3,
-            "ci_low": -25768.508875,
-            "ci_high": -3724.60275
+            "mean": 3271.83,
+            "ci_low": -23341.240375,
+            "ci_high": 39973.64225
           },
           "abstention_rate": {
             "mean": 0.0,
@@ -1845,49 +1845,49 @@
         "P2_lgbm_treeshap": {
           "n_seeds": 10,
           "failures_prevented": {
-            "mean": 0.235313,
-            "ci_low": 0.212541,
-            "ci_high": 0.255554
+            "mean": 0.17928,
+            "ci_low": 0.134954,
+            "ci_high": 0.216895
           },
           "total_cost_inr": {
-            "mean": 67950.0,
-            "ci_low": 60100.0,
-            "ci_high": 76851.25
+            "mean": 68350.0,
+            "ci_low": 60497.5,
+            "ci_high": 77950.0
           },
           "total_crew_hours": {
-            "mean": 23.4,
-            "ci_low": 22.75,
-            "ci_high": 23.95
+            "mean": 23.15,
+            "ci_low": 22.5,
+            "ci_high": 23.75
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 290872.331,
-            "ci_low": 259458.296775,
-            "ci_high": 316967.4301
+            "mean": 618740.85,
+            "ci_low": 320775.323625,
+            "ci_high": 1154497.61105
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.35602,
-            "ci_low": 0.317479,
-            "ci_high": 0.408251
+            "mean": 0.27007,
+            "ci_low": 0.195179,
+            "ci_high": 0.335571
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 1.00523,
-            "ci_low": 0.911087,
-            "ci_high": 1.087988
+            "mean": 0.76889,
+            "ci_low": 0.583571,
+            "ci_high": 0.918839
           },
           "false_alarm_truck_rolls": {
-            "mean": 1.7,
-            "ci_low": 0.9,
-            "ci_high": 2.5
+            "mean": 1.9,
+            "ci_low": 1.1,
+            "ci_high": 2.7
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.089598,
-            "ci_low": 0.054336,
-            "ci_high": 0.126718
+            "mean": 0.146718,
+            "ci_low": 0.080201,
+            "ci_high": 0.228935
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": 20369.235,
-            "ci_low": 4570.11775,
-            "ci_high": 35980.19675
+            "mean": 41622.965,
+            "ci_low": 13969.990625,
+            "ci_high": 76847.241625
           },
           "abstention_rate": {
             "mean": 0.0,
@@ -1900,49 +1900,49 @@
         "P3_unconstrained_l1_cf": {
           "n_seeds": 10,
           "failures_prevented": {
-            "mean": 0.234723,
-            "ci_low": 0.209362,
-            "ci_high": 0.255545
+            "mean": 0.180619,
+            "ci_low": 0.131342,
+            "ci_high": 0.219802
           },
           "total_cost_inr": {
-            "mean": 62550.0,
-            "ci_low": 56448.75,
-            "ci_high": 69101.25
+            "mean": 64300.0,
+            "ci_low": 57650.0,
+            "ci_high": 70600.0
           },
           "total_crew_hours": {
-            "mean": 23.6,
-            "ci_low": 23.2,
-            "ci_high": 23.9
+            "mean": 23.65,
+            "ci_low": 23.25,
+            "ci_high": 23.95
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 274423.238,
-            "ci_low": 237580.1445,
-            "ci_high": 314008.09515
+            "mean": 2717268.336,
+            "ci_low": 293658.08515,
+            "ci_high": 7524409.983125
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.38302,
-            "ci_low": 0.334113,
-            "ci_high": 0.433502
+            "mean": 0.28823,
+            "ci_low": 0.211125,
+            "ci_high": 0.348701
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 0.99419,
-            "ci_low": 0.882176,
-            "ci_high": 1.077441
+            "mean": 0.76535,
+            "ci_low": 0.562191,
+            "ci_high": 0.929944
           },
           "false_alarm_truck_rolls": {
-            "mean": 1.9,
+            "mean": 2.0,
             "ci_low": 1.1,
-            "ci_high": 2.7
+            "ci_high": 3.0
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.090188,
-            "ci_low": 0.056736,
-            "ci_high": 0.126099
+            "mean": 0.145378,
+            "ci_low": 0.078264,
+            "ci_high": 0.232594
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": 15234.78,
-            "ci_low": 699.389,
-            "ci_high": 30203.08475
+            "mean": 36969.965,
+            "ci_low": 8453.0115,
+            "ci_high": 77380.74525
           },
           "abstention_rate": {
             "mean": 0.0,
@@ -1955,77 +1955,77 @@
         "P4_causaltwin": {
           "n_seeds": 10,
           "failures_prevented": {
-            "mean": 0.241489,
-            "ci_low": 0.219672,
-            "ci_high": 0.260993
+            "mean": 0.185297,
+            "ci_low": 0.138656,
+            "ci_high": 0.226198
           },
           "total_cost_inr": {
-            "mean": 43550.0,
-            "ci_low": 36300.0,
-            "ci_high": 51601.25
+            "mean": 41400.0,
+            "ci_low": 35800.0,
+            "ci_high": 46651.25
           },
           "total_crew_hours": {
-            "mean": 22.75,
-            "ci_low": 21.45,
-            "ci_high": 23.75
+            "mean": 23.1,
+            "ci_low": 21.75,
+            "ci_high": 23.9
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 180652.53,
-            "ci_low": 155520.616125,
-            "ci_high": 209050.102925
+            "mean": 395408.11,
+            "ci_low": 185753.844,
+            "ci_high": 788912.62395
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.58656,
-            "ci_low": 0.50139,
-            "ci_high": 0.669904
+            "mean": 0.46622,
+            "ci_low": 0.344558,
+            "ci_high": 0.577184
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 1.06465,
-            "ci_low": 0.965756,
-            "ci_high": 1.142163
+            "mean": 0.81147,
+            "ci_low": 0.602799,
+            "ci_high": 0.987534
           },
           "false_alarm_truck_rolls": {
-            "mean": 2.6,
-            "ci_low": 1.9,
-            "ci_high": 3.3
+            "mean": 3.2,
+            "ci_low": 2.2,
+            "ci_high": 4.4025
           },
           "regret_failures_vs_oracle": {
-            "mean": 0.083422,
-            "ci_low": 0.046782,
-            "ci_high": 0.120594
+            "mean": 0.1407,
+            "ci_low": 0.07398,
+            "ci_high": 0.223572
           },
           "regret_loss_inr_vs_oracle": {
-            "mean": -6810.1,
-            "ci_low": -16846.67275,
-            "ci_high": 4409.353125
+            "mean": 11964.73,
+            "ci_low": -14595.164125,
+            "ci_high": 50521.44025
           },
           "abstention_rate": {
-            "mean": 0.0475,
-            "ci_low": 0.04,
-            "ci_high": 0.055
+            "mean": 0.0575,
+            "ci_low": 0.0425,
+            "ci_high": 0.072562
           },
           "twin_interval_coverage": {
-            "mean": 0.825,
+            "mean": 0.815,
             "ci_low": 0.775,
-            "ci_high": 0.865
+            "ci_high": 0.85
           },
           "twin_interval_width_c": {
-            "mean": 21.372,
-            "ci_low": 19.2999,
-            "ci_high": 23.765625
+            "mean": 21.299,
+            "ci_low": 19.45885,
+            "ci_high": 23.50445
           }
         },
         "P5_oracle": {
           "n_seeds": 10,
           "failures_prevented": {
-            "mean": 0.324912,
-            "ci_low": 0.286804,
-            "ci_high": 0.365166
+            "mean": 0.325998,
+            "ci_low": 0.287148,
+            "ci_high": 0.370325
           },
           "total_cost_inr": {
-            "mean": 87900.0,
-            "ci_low": 82950.0,
-            "ci_high": 92750.0
+            "mean": 92750.0,
+            "ci_low": 87298.75,
+            "ci_high": 97551.25
           },
           "total_crew_hours": {
             "mean": 24.0,
@@ -2033,19 +2033,19 @@
             "ci_high": 24.0
           },
           "cost_per_failure_prevented_inr": {
-            "mean": 277904.178,
-            "ci_low": 251873.61805,
-            "ci_high": 308199.3006
+            "mean": 293880.162,
+            "ci_low": 262094.81185,
+            "ci_high": 326449.6753
           },
           "failures_prevented_per_lakh_inr": {
-            "mean": 0.36851,
-            "ci_low": 0.334898,
-            "ci_high": 0.400355
+            "mean": 0.35168,
+            "ci_low": 0.311759,
+            "ci_high": 0.395093
           },
           "failures_prevented_per_100_crew_hours": {
-            "mean": 1.3538,
-            "ci_low": 1.195138,
-            "ci_high": 1.522651
+            "mean": 1.35833,
+            "ci_low": 1.198609,
+            "ci_high": 1.556736
           },
           "false_alarm_truck_rolls": {
             "mean": 0.0,
@@ -2097,7 +2097,7 @@
         "neutral_current"
       ],
       "discovered_drivers": [
-        "ambient_c"
+        "imbalance"
       ],
       "true_positives": 0,
       "false_positives": 1,
@@ -2126,121 +2126,132 @@
     {
       "setup_id": "moisture_silent_thermally_invisible",
       "true_drivers": [],
-      "discovered_drivers": [],
+      "discovered_drivers": [
+        "ambient_c",
+        "regime_index"
+      ],
       "true_positives": 0,
-      "false_positives": 0,
+      "false_positives": 2,
       "false_negatives": 0,
-      "precision": 1.0,
-      "recall": 1.0,
-      "f1": 1.0,
-      "shd": 0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "shd": 2,
       "notes": "True latent is 3.8% moisture (zero thermal signature); meter/thermal discovery cannot detect it."
     }
   ],
   "where_we_lose": [
     {
       "scope": "scenario:shap_trap",
-      "metric": "mean_net_economic_value_inr",
-      "p4_value": 2217.6,
-      "winner_policy": "P4_no_ensemble",
-      "winner_value": 2297.21,
-      "why_we_do_not_win": "On shap_trap, P4_no_ensemble achieved higher net economic value (Rs 2,297 vs Rs 2,218) due to P4 probe cost or UCB conservatism."
+      "metric": "mean_failures_prevented",
+      "p4_value": 0.009724,
+      "winner_policy": "P4_no_probe_planner",
+      "winner_value": 0.00988,
+      "why_we_do_not_win": "On shap_trap, P4_no_probe_planner prevented more expected risk than P4 (0.00988 vs 0.00972)."
     },
     {
       "scope": "scenario:heatwave_cluster",
       "metric": "mean_failures_prevented",
       "p4_value": 0.0,
-      "winner_policy": "P1_threshold_80pct",
-      "winner_value": 0.000536,
-      "why_we_do_not_win": "On heatwave_cluster, P1_threshold_80pct prevented more expected risk than P4 (0.00054 vs 0.00000)."
+      "winner_policy": "P2_lgbm_treeshap",
+      "winner_value": 0.000815,
+      "why_we_do_not_win": "On heatwave_cluster, P2_lgbm_treeshap prevented more expected risk than P4 (0.00081 vs 0.00000)."
     },
     {
       "scope": "scenario:heatwave_cluster",
       "metric": "mean_net_economic_value_inr",
-      "p4_value": -516.67,
+      "p4_value": -1200.0,
       "winner_policy": "P0_do_nothing",
       "winner_value": 0.0,
-      "why_we_do_not_win": "On heatwave_cluster, P0_do_nothing achieved higher net economic value (Rs 0 vs Rs -517) due to P4 probe cost or UCB conservatism."
+      "why_we_do_not_win": "On heatwave_cluster, P0_do_nothing achieved higher net economic value (Rs 0 vs Rs -1,200) due to P4 probe cost or UCB conservatism."
     },
     {
       "scope": "scenario:cooling_degraded",
       "metric": "mean_failures_prevented",
       "p4_value": 0.0,
       "winner_policy": "P2_lgbm_treeshap",
-      "winner_value": 0.00062,
-      "why_we_do_not_win": "On cooling_degraded, P2_lgbm_treeshap prevented more expected risk than P4 (0.00062 vs 0.00000)."
+      "winner_value": 0.000761,
+      "why_we_do_not_win": "On cooling_degraded, P2_lgbm_treeshap prevented more expected risk than P4 (0.00076 vs 0.00000)."
     },
     {
       "scope": "scenario:cooling_degraded",
       "metric": "mean_net_economic_value_inr",
-      "p4_value": -733.33,
+      "p4_value": -850.0,
       "winner_policy": "P0_do_nothing",
       "winner_value": 0.0,
-      "why_we_do_not_win": "On cooling_degraded, P0_do_nothing achieved higher net economic value (Rs 0 vs Rs -733) due to P4 probe cost or UCB conservatism."
+      "why_we_do_not_win": "On cooling_degraded, P0_do_nothing achieved higher net economic value (Rs 0 vs Rs -850) due to P4 probe cost or UCB conservatism."
     },
     {
       "scope": "scenario:moisture_silent",
       "metric": "mean_failures_prevented",
       "p4_value": 0.0,
-      "winner_policy": "P2_lgbm_treeshap",
-      "winner_value": 0.0002,
-      "why_we_do_not_win": "On moisture_silent, P2_lgbm_treeshap prevented more expected risk than P4 (0.00020 vs 0.00000)."
-    },
-    {
-      "scope": "scenario:moisture_silent",
-      "metric": "mean_net_economic_value_inr",
-      "p4_value": -200.0,
-      "winner_policy": "P0_do_nothing",
-      "winner_value": 0.0,
-      "why_we_do_not_win": "On moisture_silent, P0_do_nothing achieved higher net economic value (Rs 0 vs Rs -200) due to P4 probe cost or UCB conservatism."
-    },
-    {
-      "scope": "scenario:ct_error",
-      "metric": "mean_failures_prevented",
-      "p4_value": 0.000625,
       "winner_policy": "P3_unconstrained_l1_cf",
-      "winner_value": 0.002622,
-      "why_we_do_not_win": "On ct_error, P3_unconstrained_l1_cf prevented more expected risk than P4 (0.00262 vs 0.00063)."
+      "winner_value": 0.000168,
+      "why_we_do_not_win": "On moisture_silent, P3_unconstrained_l1_cf prevented more expected risk than P4 (0.00017 vs 0.00000)."
+    },
+    {
+      "scope": "scenario:moisture_silent",
+      "metric": "mean_net_economic_value_inr",
+      "p4_value": -100.0,
+      "winner_policy": "P0_do_nothing",
+      "winner_value": 0.0,
+      "why_we_do_not_win": "On moisture_silent, P0_do_nothing achieved higher net economic value (Rs 0 vs Rs -100) due to P4 probe cost or UCB conservatism."
+    },
+    {
+      "scope": "scenario:ct_error",
+      "metric": "mean_failures_prevented",
+      "p4_value": 0.000277,
+      "winner_policy": "P3_unconstrained_l1_cf",
+      "winner_value": 0.002564,
+      "why_we_do_not_win": "On ct_error, P3_unconstrained_l1_cf prevented more expected risk than P4 (0.00256 vs 0.00028)."
     },
     {
       "scope": "scenario:ct_error",
       "metric": "mean_net_economic_value_inr",
-      "p4_value": -135.22,
+      "p4_value": -91.96,
       "winner_policy": "P0_do_nothing",
       "winner_value": 0.0,
-      "why_we_do_not_win": "On ct_error, P0_do_nothing achieved higher net economic value (Rs 0 vs Rs -135) due to P4 probe cost or UCB conservatism."
+      "why_we_do_not_win": "On ct_error, P0_do_nothing achieved higher net economic value (Rs 0 vs Rs -92) due to P4 probe cost or UCB conservatism."
     },
     {
       "scope": "fleet_primary_10pct",
       "metric": "failures_prevented",
-      "p4_value": 0.157346,
+      "p4_value": 0.129973,
       "winner_policy": "P4_no_physics_prior",
-      "winner_value": 0.163698,
-      "why_we_do_not_win": "Across the primary 10%/yr fleet, P4_no_physics_prior beat P4 on failures_prevented (0.163698 vs 0.157346)."
+      "winner_value": 0.143471,
+      "why_we_do_not_win": "Across the primary 10%/yr fleet, P4_no_physics_prior beat P4 on failures_prevented (0.143471 vs 0.129973)."
     },
     {
       "scope": "fleet_primary_10pct",
       "metric": "failures_prevented_per_lakh_inr",
-      "p4_value": 0.468923,
-      "winner_policy": "P4_no_ensemble",
-      "winner_value": 0.512883,
-      "why_we_do_not_win": "Across the primary 10%/yr fleet, P4_no_ensemble beat P4 on failures_prevented_per_lakh_inr (0.512883 vs 0.468923)."
+      "p4_value": 0.38525,
+      "winner_policy": "P4_no_probe_planner",
+      "winner_value": 0.435723,
+      "why_we_do_not_win": "Across the primary 10%/yr fleet, P4_no_probe_planner beat P4 on failures_prevented_per_lakh_inr (0.435723 vs 0.38525)."
     },
     {
       "scope": "fleet_primary_10pct",
       "metric": "false_alarm_truck_rolls",
-      "p4_value": 1.966667,
+      "p4_value": 3.166667,
       "winner_policy": "P4_no_probe_planner",
-      "winner_value": 1.066667,
-      "why_we_do_not_win": "Across the primary 10%/yr fleet, P4_no_probe_planner beat P4 on false_alarm_truck_rolls (1.066667 vs 1.966667)."
+      "winner_value": 1.566667,
+      "why_we_do_not_win": "Across the primary 10%/yr fleet, P4_no_probe_planner beat P4 on false_alarm_truck_rolls (1.566667 vs 3.166667)."
     },
     {
       "scope": "sensitivity_5pct",
       "metric": "failures_prevented",
-      "p4_value": 0.076798,
-      "winner_policy": "P1_threshold_80pct",
-      "winner_value": 0.079981,
-      "why_we_do_not_win": "At 5pct baseline failure rate, P1_threshold_80pct prevented more failures than P4 (0.07998 vs 0.07680)."
+      "p4_value": 0.055053,
+      "winner_policy": "P2_lgbm_treeshap",
+      "winner_value": 0.061249,
+      "why_we_do_not_win": "At 5pct baseline failure rate, P2_lgbm_treeshap prevented more failures than P4 (0.06125 vs 0.05505)."
+    },
+    {
+      "scope": "sensitivity_10pct",
+      "metric": "failures_prevented",
+      "p4_value": 0.129973,
+      "winner_policy": "P3_unconstrained_l1_cf",
+      "winner_value": 0.131736,
+      "why_we_do_not_win": "At 10pct baseline failure rate, P3_unconstrained_l1_cf prevented more failures than P4 (0.13174 vs 0.12997)."
     }
   ]
 }

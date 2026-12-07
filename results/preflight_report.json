@@ -1,7 +1,7 @@
 {
   "provenance": "MEASURED",
-  "generated_utc": "2026-12-07T15:15:44.940983+00:00",
-  "git_hash": "uncommitted",
+  "generated_utc": "2026-12-07T18:24:51.491121+00:00",
+  "git_hash": "029d8f0",
   "seed": 42,
   "python_version": "3.11.7",
   "versions": {
@@ -152,6 +152,69 @@
       }
     },
     {
+      "file": "data\\ceew_smart_meter\\CEEW - Smart meter data Mathura 2020.csv",
+      "is_synthetic_standin": false,
+      "row_count": 3759360,
+      "column_count": 6,
+      "columns": [
+        "x_Timestamp",
+        "t_kWh",
+        "z_Avg Voltage (Volt)",
+        "z_Avg Current (Amp)",
+        "y_Freq (Hz)",
+        "meter"
+      ],
+      "dtypes": {
+        "x_Timestamp": "str",
+        "t_kWh": "float64",
+        "z_Avg Voltage (Volt)": "float64",
+        "z_Avg Current (Amp)": "float64",
+        "y_Freq (Hz)": "float64",
+        "meter": "str"
+      },
+      "missing_pct": {
+        "x_Timestamp": 0.0,
+        "t_kWh": 0.0,
+        "z_Avg Voltage (Volt)": 0.0,
+        "z_Avg Current (Amp)": 0.0,
+        "y_Freq (Hz)": 0.0,
+        "meter": 0.0
+      },
+      "time_profile": {
+        "detected_column": "x_Timestamp",
+        "parse_success_pct": 100.0,
+        "start": "2020-01-01 00:00:00",
+        "end": "2020-12-31 23:57:00",
+        "mode_interval_seconds": 180.0,
+        "median_interval_seconds": 180.0,
+        "min_interval_seconds": 180.0,
+        "max_interval_seconds": 12355380.0,
+        "is_monotonic_increasing": false
+      },
+      "numeric_summary": {
+        "t_kWh": {
+          "min": 0.0,
+          "median": 0.008,
+          "max": 0.299
+        },
+        "z_Avg Voltage (Volt)": {
+          "min": 0.0,
+          "median": 243.22,
+          "max": 614.78
+        },
+        "z_Avg Current (Amp)": {
+          "min": 0.0,
+          "median": 0.81,
+          "max": 42.8
+        },
+        "y_Freq (Hz)": {
+          "min": 0.0,
+          "median": 50.0,
+          "max": 570.33
+        }
+      }
+    },
+    {
       "file": "data\\ETTm1.csv",
       "is_synthetic_standin": false,
       "row_count": 69680,
@@ -232,6 +295,538 @@
           "min": -4.221,
           "median": 11.396,
           "max": 46.007
+        }
+      }
+    },
+    {
+      "file": "data\\kaggle_iot\\CurrentVoltage.csv",
+      "is_synthetic_standin": false,
+      "row_count": 19352,
+      "column_count": 11,
+      "columns": [
+        "DeviceTimeStamp",
+        "VL1",
+        "VL2",
+        "VL3",
+        "IL1",
+        "IL2",
+        "IL3",
+        "VL12",
+        "VL23",
+        "VL31",
+        "INUT"
+      ],
+      "dtypes": {
+        "DeviceTimeStamp": "str",
+        "VL1": "float64",
+        "VL2": "float64",
+        "VL3": "float64",
+        "IL1": "float64",
+        "IL2": "float64",
+        "IL3": "float64",
+        "VL12": "float64",
+        "VL23": "float64",
+        "VL31": "float64",
+        "INUT": "float64"
+      },
+      "missing_pct": {
+        "DeviceTimeStamp": 0.0,
+        "VL1": 0.0,
+        "VL2": 0.0,
+        "VL3": 0.0,
+        "IL1": 0.0,
+        "IL2": 0.0,
+        "IL3": 0.0,
+        "VL12": 0.0,
+        "VL23": 0.0,
+        "VL31": 0.0,
+        "INUT": 0.0
+      },
+      "time_profile": {
+        "detected_column": "DeviceTimeStamp",
+        "parse_success_pct": 100.0,
+        "start": "2019-06-25 13:06:00",
+        "end": "2020-04-14 00:30:00",
+        "mode_interval_seconds": 900.0,
+        "median_interval_seconds": 900.0,
+        "min_interval_seconds": 60.0,
+        "max_interval_seconds": 2903940.0,
+        "is_monotonic_increasing": true
+      },
+      "numeric_summary": {
+        "VL1": {
+          "min": 0.0,
+          "median": 242.7,
+          "max": 261.2
+        },
+        "VL2": {
+          "min": 0.0,
+          "median": 242.1,
+          "max": 261.3
+        },
+        "VL3": {
+          "min": 0.0,
+          "median": 241.1,
+          "max": 261.3
+        },
+        "IL1": {
+          "min": 0.0,
+          "median": 69.5,
+          "max": 224.1
+        },
+        "IL2": {
+          "min": 0.0,
+          "median": 50.2,
+          "max": 253.6
+        },
+        "IL3": {
+          "min": 0.0,
+          "median": 80.2,
+          "max": 247.3
+        },
+        "VL12": {
+          "min": 0.0,
+          "median": 417.8,
+          "max": 446.5
+        },
+        "VL23": {
+          "min": 0.0,
+          "median": 416.3,
+          "max": 444.8
+        },
+        "VL31": {
+          "min": 0.0,
+          "median": 417.9,
+          "max": 447.3
+        },
+        "INUT": {
+          "min": 0.0,
+          "median": 25.6,
+          "max": 145.8
+        }
+      }
+    },
+    {
+      "file": "data\\kaggle_iot\\Overview.csv",
+      "is_synthetic_standin": false,
+      "row_count": 20316,
+      "column_count": 8,
+      "columns": [
+        "DeviceTimeStamp",
+        "OTI",
+        "WTI",
+        "ATI",
+        "OLI",
+        "OTI_A",
+        "OTI_T",
+        "MOG_A"
+      ],
+      "dtypes": {
+        "DeviceTimeStamp": "str",
+        "OTI": "float64",
+        "WTI": "float64",
+        "ATI": "float64",
+        "OLI": "float64",
+        "OTI_A": "float64",
+        "OTI_T": "float64",
+        "MOG_A": "float64"
+      },
+      "missing_pct": {
+        "DeviceTimeStamp": 0.0,
+        "OTI": 0.0,
+        "WTI": 0.0,
+        "ATI": 0.0,
+        "OLI": 0.0,
+        "OTI_A": 0.0,
+        "OTI_T": 0.0,
+        "MOG_A": 0.0
+      },
+      "time_profile": {
+        "detected_column": "DeviceTimeStamp",
+        "parse_success_pct": 100.0,
+        "start": "2019-06-25 13:06:00",
+        "end": "2020-04-14 00:30:00",
+        "mode_interval_seconds": 900.0,
+        "median_interval_seconds": 900.0,
+        "min_interval_seconds": 60.0,
+        "max_interval_seconds": 2903880.0,
+        "is_monotonic_increasing": true
+      },
+      "numeric_summary": {
+        "OTI": {
+          "min": 0.0,
+          "median": 29.0,
+          "max": 250.0
+        },
+        "WTI": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 1.0
+        },
+        "ATI": {
+          "min": 0.0,
+          "median": 28.0,
+          "max": 44.0
+        },
+        "OLI": {
+          "min": 36.0,
+          "median": 73.0,
+          "max": 100.0
+        },
+        "OTI_A": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 1.0
+        },
+        "OTI_T": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 1.0
+        },
+        "MOG_A": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 1.0
+        }
+      }
+    },
+    {
+      "file": "data\\kaggle_iot\\Power.csv",
+      "is_synthetic_standin": false,
+      "row_count": 19309,
+      "column_count": 10,
+      "columns": [
+        "DeviceTimeStamp",
+        "WL1",
+        "WL2",
+        "WL3",
+        "VAL1",
+        "VAL2",
+        "VAL3",
+        "RVAL1",
+        "RVAL2",
+        "RVAL3"
+      ],
+      "dtypes": {
+        "DeviceTimeStamp": "str",
+        "WL1": "float64",
+        "WL2": "float64",
+        "WL3": "float64",
+        "VAL1": "float64",
+        "VAL2": "float64",
+        "VAL3": "float64",
+        "RVAL1": "float64",
+        "RVAL2": "float64",
+        "RVAL3": "float64"
+      },
+      "missing_pct": {
+        "DeviceTimeStamp": 0.0,
+        "WL1": 0.0,
+        "WL2": 0.0,
+        "WL3": 0.0,
+        "VAL1": 0.0,
+        "VAL2": 0.0,
+        "VAL3": 0.0,
+        "RVAL1": 0.0,
+        "RVAL2": 0.0,
+        "RVAL3": 0.0
+      },
+      "time_profile": {
+        "detected_column": "DeviceTimeStamp",
+        "parse_success_pct": 100.0,
+        "start": "2019-06-25 13:06:00",
+        "end": "2020-04-14 00:30:00",
+        "mode_interval_seconds": 900.0,
+        "median_interval_seconds": 900.0,
+        "min_interval_seconds": 60.0,
+        "max_interval_seconds": 2903940.0,
+        "is_monotonic_increasing": true
+      },
+      "numeric_summary": {
+        "WL1": {
+          "min": -0.2,
+          "median": 16.5,
+          "max": 48.6
+        },
+        "WL2": {
+          "min": -0.2,
+          "median": 11.7,
+          "max": 52.6
+        },
+        "WL3": {
+          "min": -0.2,
+          "median": 18.8,
+          "max": 53.8
+        },
+        "VAL1": {
+          "min": 0.0,
+          "median": 16.7,
+          "max": 49.0
+        },
+        "VAL2": {
+          "min": 0.0,
+          "median": 12.0,
+          "max": 53.1
+        },
+        "VAL3": {
+          "min": 0.0,
+          "median": 19.2,
+          "max": 54.3
+        },
+        "RVAL1": {
+          "min": -2.5,
+          "median": 1.3,
+          "max": 16.8
+        },
+        "RVAL2": {
+          "min": -0.2,
+          "median": 2.3,
+          "max": 8.9
+        },
+        "RVAL3": {
+          "min": -0.0022,
+          "median": 0.0036,
+          "max": 0.0158
+        }
+      }
+    },
+    {
+      "file": "data\\kaggle_iot\\PowerFactor.csv",
+      "is_synthetic_standin": false,
+      "row_count": 19308,
+      "column_count": 16,
+      "columns": [
+        "DeviceTimeStamp",
+        "PFL1",
+        "PFL2",
+        "PFL3",
+        "Avg_PF",
+        "Sum_PF",
+        "FRQ",
+        "THDVL1",
+        "THDVL2",
+        "THDVL3",
+        "THDIL1",
+        "THDIL2",
+        "THDIL3",
+        "MDIL1",
+        "MDIL2",
+        "MDIL3"
+      ],
+      "dtypes": {
+        "DeviceTimeStamp": "str",
+        "PFL1": "float64",
+        "PFL2": "float64",
+        "PFL3": "float64",
+        "Avg_PF": "float64",
+        "Sum_PF": "float64",
+        "FRQ": "float64",
+        "THDVL1": "float64",
+        "THDVL2": "float64",
+        "THDVL3": "float64",
+        "THDIL1": "float64",
+        "THDIL2": "float64",
+        "THDIL3": "float64",
+        "MDIL1": "float64",
+        "MDIL2": "float64",
+        "MDIL3": "float64"
+      },
+      "missing_pct": {
+        "DeviceTimeStamp": 0.0,
+        "PFL1": 0.0,
+        "PFL2": 0.0,
+        "PFL3": 0.0,
+        "Avg_PF": 0.0,
+        "Sum_PF": 0.0,
+        "FRQ": 0.0,
+        "THDVL1": 0.0,
+        "THDVL2": 0.0,
+        "THDVL3": 0.0,
+        "THDIL1": 0.0,
+        "THDIL2": 0.0,
+        "THDIL3": 0.0,
+        "MDIL1": 0.0,
+        "MDIL2": 0.0,
+        "MDIL3": 0.0
+      },
+      "time_profile": {
+        "detected_column": "DeviceTimeStamp",
+        "parse_success_pct": 100.0,
+        "start": "2019-06-25 12:39:00",
+        "end": "2020-04-14 00:30:00",
+        "mode_interval_seconds": 900.0,
+        "median_interval_seconds": 900.0,
+        "min_interval_seconds": 60.0,
+        "max_interval_seconds": 2903940.0,
+        "is_monotonic_increasing": true
+      },
+      "numeric_summary": {
+        "PFL1": {
+          "min": -0.98,
+          "median": 0.99,
+          "max": 1.0
+        },
+        "PFL2": {
+          "min": -0.96,
+          "median": 0.98,
+          "max": 1.0
+        },
+        "PFL3": {
+          "min": -0.95,
+          "median": 0.98,
+          "max": 1.0
+        },
+        "Avg_PF": {
+          "min": -0.96,
+          "median": 0.98,
+          "max": 1.0
+        },
+        "Sum_PF": {
+          "min": -164.4,
+          "median": 10.1,
+          "max": 35.2
+        },
+        "FRQ": {
+          "min": 0.0,
+          "median": 50.0,
+          "max": 50.2
+        },
+        "THDVL1": {
+          "min": 0.0,
+          "median": 1.8,
+          "max": 6.2
+        },
+        "THDVL2": {
+          "min": 0.0,
+          "median": 1.7,
+          "max": 6.5
+        },
+        "THDVL3": {
+          "min": 0.0,
+          "median": 1.8,
+          "max": 6.3
+        },
+        "THDIL1": {
+          "min": 0.0,
+          "median": 11.1,
+          "max": 30.6
+        },
+        "THDIL2": {
+          "min": 0.0,
+          "median": 11.2,
+          "max": 65.9
+        },
+        "THDIL3": {
+          "min": 0.0,
+          "median": 8.0,
+          "max": 33.1
+        },
+        "MDIL1": {
+          "min": 0.0,
+          "median": 152.3,
+          "max": 234.0
+        },
+        "MDIL2": {
+          "min": 0.0,
+          "median": 135.2,
+          "max": 234.7
+        },
+        "MDIL3": {
+          "min": 0.0,
+          "median": 175.8,
+          "max": 230.5
+        }
+      }
+    },
+    {
+      "file": "data\\kaggle_iot\\TotalPower.csv",
+      "is_synthetic_standin": false,
+      "row_count": 19248,
+      "column_count": 9,
+      "columns": [
+        "DeviceTimeStamp",
+        "KWH",
+        "KWH_I",
+        "KVARH",
+        "KW",
+        "KVA",
+        "KVAR",
+        "MPD",
+        "MKVAD"
+      ],
+      "dtypes": {
+        "DeviceTimeStamp": "str",
+        "KWH": "float64",
+        "KWH_I": "float64",
+        "KVARH": "float64",
+        "KW": "float64",
+        "KVA": "float64",
+        "KVAR": "float64",
+        "MPD": "float64",
+        "MKVAD": "float64"
+      },
+      "missing_pct": {
+        "DeviceTimeStamp": 0.0,
+        "KWH": 0.0,
+        "KWH_I": 0.0,
+        "KVARH": 0.0,
+        "KW": 0.0,
+        "KVA": 0.0,
+        "KVAR": 0.0,
+        "MPD": 0.0,
+        "MKVAD": 0.0
+      },
+      "time_profile": {
+        "detected_column": "DeviceTimeStamp",
+        "parse_success_pct": 100.0,
+        "start": "2019-06-27 10:51:00",
+        "end": "2020-04-14 00:30:00",
+        "mode_interval_seconds": 900.0,
+        "median_interval_seconds": 900.0,
+        "min_interval_seconds": 60.0,
+        "max_interval_seconds": 2903940.0,
+        "is_monotonic_increasing": true
+      },
+      "numeric_summary": {
+        "KWH": {
+          "min": 0.0,
+          "median": 164884.95,
+          "max": 346071.9
+        },
+        "KWH_I": {
+          "min": -54.501,
+          "median": 11.7,
+          "max": 33000.5
+        },
+        "KVARH": {
+          "min": 0.0,
+          "median": 166658.55,
+          "max": 350124.2
+        },
+        "KW": {
+          "min": -0.842,
+          "median": 47.4795,
+          "max": 142.147
+        },
+        "KVA": {
+          "min": 0.0,
+          "median": 48.213,
+          "max": 142.898
+        },
+        "KVAR": {
+          "min": -0.214,
+          "median": 7.8115,
+          "max": 27.042
+        },
+        "MPD": {
+          "min": 0.0,
+          "median": 102.5,
+          "max": 134.8
+        },
+        "MKVAD": {
+          "min": 0.0,
+          "median": 103.1,
+          "max": 135.7
         }
       }
     },

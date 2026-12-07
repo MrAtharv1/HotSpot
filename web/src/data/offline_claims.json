@@ -6,14 +6,14 @@
       "contract_version": "1.0.0",
       "id": "bench_p4_per_lakh_inr",
       "provenance": "MEASURED",
-      "statement": "Hotspot prevents 0.469 failures per \u20b91 lakh spent vs 0.237 for LightGBM+TreeSHAP (+97.8%, 30 paired seeds).",
-      "value": 0.468923,
+      "statement": "Hotspot prevents 0.385 failures per \u20b91 lakh spent vs 0.198 for LightGBM+TreeSHAP (+94.5%, 30 paired seeds on CEEW_REAL).",
+      "value": 0.38525,
       "unit": null,
       "source_result_file": "results/benchmark.json",
       "url": null,
       "retrieved_at": null,
       "assumptions": [
-        "SIMULATOR ASSUMPTION: 40-DTR x 30-day fleet, 24 crew-hour budget, 10%/yr baseline failure rate, git 200e64b."
+        "SIMULATOR ASSUMPTION: 40-DTR x 30-day fleet on CEEW_REAL Mathura loads, 24 crew-hour budget, 10%/yr baseline failure rate, git 029d8f0."
       ],
       "simulator_assumption": true
     },
@@ -21,14 +21,14 @@
       "contract_version": "1.0.0",
       "id": "bench_p4_per_100_crew_hours",
       "provenance": "MEASURED",
-      "statement": "Hotspot prevents 0.767 failures per 100 crew-hours vs 0.657 for LightGBM+TreeSHAP (+16.9%, 30 paired seeds).",
-      "value": 0.76737,
+      "statement": "Hotspot prevents 0.616 failures per 100 crew-hours vs 0.564 for LightGBM+TreeSHAP (+9.2%, 30 paired seeds on CEEW_REAL).",
+      "value": 0.615647,
       "unit": null,
       "source_result_file": "results/benchmark.json",
       "url": null,
       "retrieved_at": null,
       "assumptions": [
-        "SIMULATOR ASSUMPTION: 40-DTR x 30-day fleet, 24 crew-hour budget, 10%/yr baseline failure rate, git 200e64b."
+        "SIMULATOR ASSUMPTION: 40-DTR x 30-day fleet on CEEW_REAL Mathura loads, 24 crew-hour budget, 10%/yr baseline failure rate, git 029d8f0."
       ],
       "simulator_assumption": true
     },
@@ -36,14 +36,14 @@
       "contract_version": "1.0.0",
       "id": "bench_p4_cost_per_failure",
       "provenance": "MEASURED",
-      "statement": "Mean cost per prevented failure drops from \u20b94.45 lakh (LightGBM+TreeSHAP) to \u20b92.26 lakh (Hotspot).",
-      "value": 225937.538333,
+      "statement": "Mean cost per prevented failure drops from \u20b96.15 lakh (LightGBM+TreeSHAP) to \u20b93.33 lakh (Hotspot).",
+      "value": 332676.035667,
       "unit": null,
       "source_result_file": "results/benchmark.json",
       "url": null,
       "retrieved_at": null,
       "assumptions": [
-        "SIMULATOR ASSUMPTION: SCENARIO action costs; 30 paired seeds, git 200e64b."
+        "SIMULATOR ASSUMPTION: SCENARIO action costs; 30 paired seeds on CEEW_REAL, git 029d8f0."
       ],
       "simulator_assumption": true
     },
@@ -51,14 +51,14 @@
       "contract_version": "1.0.0",
       "id": "bench_headline_p4_vs_p2_failures_prevented",
       "provenance": "MEASURED",
-      "statement": "Raw 30-day failures prevented at 24h cap: 0.1573 (Hotspot, using 20.9h) vs 0.1538 (LightGBM+TreeSHAP, using 23.5h); paired delta +0.0036 (95% CI [-0.0052, +0.0141]).",
-      "value": 0.003553,
+      "statement": "Raw 30-day failures prevented at 24h cap: 0.1300 (Hotspot, spending 21.3h / \u20b934.7k) vs 0.1310 (LightGBM+TreeSHAP, spending 23.3h / \u20b967.8k); paired delta -0.0010 (95% CI [-0.0203, +0.0186]).",
+      "value": -0.001036,
       "unit": "failures_prevented_delta_P4_vs_P2_at_24h_crew_budget",
       "source_result_file": "results/benchmark.json",
       "url": null,
       "retrieved_at": null,
       "assumptions": [
-        "SIMULATOR ASSUMPTION: Hotspot skips negative-ROI dispatches, stopping at 20.93 crew-hours vs 23.45h for P2."
+        "SIMULATOR ASSUMPTION: Hotspot skips negative-ROI dispatches, stopping at 21.27 crew-hours vs 23.30h for P2 (48.8% lower spend)."
       ],
       "simulator_assumption": true
     },
@@ -79,8 +79,8 @@
       "contract_version": "1.0.0",
       "id": "twin_interval_coverage_sim",
       "provenance": "MEASURED",
-      "statement": "Zero-sensor peak hot-spot 90% interval achieves 83.9% empirical coverage (21.4 C mean width) across 1,200 simulated transformer evaluations.",
-      "value": 0.839167,
+      "statement": "Zero-sensor peak hot-spot 90% interval achieves 82.8% empirical coverage (21.3 C mean width) across 1,200 simulated transformer evaluations.",
+      "value": 0.828333,
       "unit": null,
       "source_result_file": "results/benchmark.json",
       "url": null,
@@ -100,6 +100,36 @@
       "retrieved_at": null,
       "assumptions": [],
       "simulator_assumption": true
+    },
+    {
+      "contract_version": "1.0.0",
+      "id": "twin_kaggle_oil_rmse",
+      "provenance": "MEASURED",
+      "statement": "On real Indian Kaggle IoT single-transformer telemetry (19,376 steps, WTI degenerate), zero-sensor physics+residual achieves 3.30 \u00b0C overall top-oil RMSE (93.0% 90% CI coverage) vs 5.46 \u00b0C LightGBM-only and 7.08 \u00b0C persistence.",
+      "value": 3.3015,
+      "unit": "C",
+      "source_result_file": "results/twin_validation.json",
+      "url": null,
+      "retrieved_at": null,
+      "assumptions": [
+        "Single-transformer Tier-A real validation on data/kaggle_iot (WTI binary 0/1 alarm column; hot-spot intervals propagated from physics gradient)."
+      ],
+      "simulator_assumption": false
+    },
+    {
+      "contract_version": "1.0.0",
+      "id": "twin_kaggle_shift_rmse",
+      "provenance": "MEASURED",
+      "statement": "On hot-afternoon Indian ambient shifts (>= 35.0 C), zero-sensor physics (5.04 \u00b0C) and physics+residual (5.07 \u00b0C) cut oil RMSE nearly in half vs LightGBM-only (9.43 \u00b0C) and persistence (10.70 \u00b0C).",
+      "value": 5.0698,
+      "unit": "C",
+      "source_result_file": "results/twin_validation.json",
+      "url": null,
+      "retrieved_at": null,
+      "assumptions": [
+        "Hot-afternoon shift slice: ambient >= train p90 (35.00 C, 534 test steps on data/kaggle_iot)."
+      ],
+      "simulator_assumption": false
     },
     {
       "contract_version": "1.0.0",
@@ -142,6 +172,21 @@
     },
     {
       "contract_version": "1.0.0",
+      "id": "scale_india_dt_failures_annual",
+      "provenance": "SOURCED",
+      "statement": "India experiences roughly 1.3 million distribution transformer failures per year (~10% national failure rate), cited from the November 2025 CEA Standardisation Cell meeting.",
+      "value": 1300000,
+      "unit": "failures/yr",
+      "source_result_file": null,
+      "url": "https://mercomindia.com/cea-steps-in-as-distribution-transformer-failures-hit-1-3-million-a-year",
+      "retrieved_at": "2026-12-07",
+      "assumptions": [
+        "Secondary corroboration: https://solarquarter.com/2025/11/18/cea-pushes-for-standardization-to-reduce-1-3-million-distribution-transformer-failures-nationwide/"
+      ],
+      "simulator_assumption": false
+    },
+    {
+      "contract_version": "1.0.0",
       "id": "scale_india_dt_failures_cadence",
       "provenance": "SCENARIO",
       "statement": "At ~1.3 million distribution transformer failures per year in India, one fails roughly every 24 seconds.",
@@ -151,8 +196,7 @@
       "url": null,
       "retrieved_at": null,
       "assumptions": [
-        "Derived arithmetic: 31,536,000 s/yr / 1,300,000 failures/yr = 24.3 s.",
-        "VERIFY BEFORE PUBLISHING: cite exact CEA / Ministry of Power report URL for 1.3M annual DT failures before promoting to SOURCED."
+        "Derived arithmetic from scale_india_dt_failures_annual: 31,536,000 s/yr / 1,300,000 failures/yr = 24.3 s."
       ],
       "simulator_assumption": false
     },
@@ -168,7 +212,7 @@
       "retrieved_at": null,
       "assumptions": [
         "Assumed unit failure replacement/repair cost: \u20b91.65 lakh (varies widely by 25\u2013400 kVA rating).",
-        "Assumed annual failures: 1.3 million (verify external CEA source before publication)."
+        "Sourced annual failure volume: scale_india_dt_failures_annual (1.3 million failures/yr)."
       ],
       "simulator_assumption": false
     },

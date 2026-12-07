@@ -1,141 +1,128 @@
 {
   "provenance": "MEASURED",
-  "generated_utc": "2026-12-07T15:23:09.683671+00:00",
-  "git_hash": "uncommitted",
+  "generated_utc": "2026-12-07T18:24:55.323957+00:00",
+  "git_hash": "029d8f0",
   "seed": 42,
-  "dataset_id": "ettm1_fallback",
+  "dataset_id": "kaggle_indian_iot",
   "source_files": [
-    "data\\ETTm1.csv"
+    "data\\kaggle_iot\\CurrentVoltage.csv",
+    "data\\kaggle_iot\\Overview.csv"
   ],
   "dataset_notes": [
-    "Tier-A fallback active (ETTm1): dataset lacks ambient temperature (ATI), 3-phase current unbalance (IL1-IL3, INUT), and winding hot-spot sensor (WTI).",
-    "Ambient is fixed to a 20 C constant baseline; seasonal ambient drift therefore shows up in thermal residuals (softens ambient-extrapolation claims on ETTm1)."
+    "WTI column present in Kaggle CSV but degenerate (near-zero/constant); validating top-oil OTI directly and inferring hot-spot from physics gradient.",
+    "Nameplate kVA not in CSV header; estimated 134.4 kVA from 98th-pct current."
   ],
   "split": {
     "method": "contiguous_time_blocked",
-    "n_total": 12000,
-    "n_train": 7200,
-    "n_cal": 2400,
-    "n_test": 2400
+    "n_total": 19376,
+    "n_train": 11626,
+    "n_cal": 3875,
+    "n_test": 3875
   },
   "target_coverage": 0.9,
   "residual_kind": "ridge",
   "calibrated_physics_params": {
-    "tau_o_min": 480.0,
+    "tau_o_min": 30.0,
     "delta_theta_or_k": 20.0,
-    "r_loss_ratio": 8.1474,
-    "gamma_neutral": 0.5,
+    "r_loss_ratio": 12.0,
+    "gamma_neutral": 0.0,
     "h_g_r_k": 23.0,
     "calibrated_h_g_r": false,
     "optimizer_converged": true,
-    "train_oil_rmse_c": 4.887
+    "train_oil_rmse_c": 14.6972
   },
-  "shift_slice_definition": "top_15pct_test_load (>= 83.4 A proxy)",
+  "shift_slice_definition": "hot_afternoon_ambient >= train_p90 (35.00 C)",
   "ablations": {
     "persistence": {
       "overall_oil": {
-        "n_eval": 2400,
-        "rmse_c": 4.9131,
-        "mae_c": 3.8226,
-        "coverage": 0.905,
-        "mean_width_c": 16.602
+        "n_eval": 3875,
+        "rmse_c": 7.0844,
+        "mae_c": 5.8862,
+        "coverage": 0.8116,
+        "mean_width_c": 18.0
       },
       "shift_oil": {
-        "n_eval": 360,
-        "rmse_c": 5.6187,
-        "mae_c": 4.1114,
-        "coverage": 0.8083,
-        "mean_width_c": 16.602
+        "n_eval": 534,
+        "rmse_c": 10.6992,
+        "mae_c": 9.8127,
+        "coverage": 0.4963,
+        "mean_width_c": 18.0
       },
       "hotspot_interval_source": "propagated_physics_prior"
     },
     "lightgbm_only": {
       "overall_oil": {
-        "n_eval": 2400,
-        "rmse_c": 11.3937,
-        "mae_c": 10.0627,
-        "coverage": 0.575,
-        "mean_width_c": 21.1541
+        "n_eval": 3875,
+        "rmse_c": 5.456,
+        "mae_c": 2.8481,
+        "coverage": 0.8668,
+        "mean_width_c": 10.6146
       },
       "shift_oil": {
-        "n_eval": 360,
-        "rmse_c": 12.4183,
-        "mae_c": 11.2462,
-        "coverage": 0.5222,
-        "mean_width_c": 21.1541
+        "n_eval": 534,
+        "rmse_c": 9.4264,
+        "mae_c": 6.5335,
+        "coverage": 0.5861,
+        "mean_width_c": 10.6146
       },
       "hotspot_interval_source": "propagated_physics_prior"
     },
     "physics_only": {
       "overall_oil": {
-        "n_eval": 2400,
-        "rmse_c": 12.6725,
-        "mae_c": 12.0756,
-        "coverage": 0.4938,
-        "mean_width_c": 22.9627
+        "n_eval": 3875,
+        "rmse_c": 5.5021,
+        "mae_c": 4.7611,
+        "coverage": 0.9265,
+        "mean_width_c": 19.1483
       },
       "shift_oil": {
-        "n_eval": 360,
-        "rmse_c": 14.1131,
-        "mae_c": 13.4185,
-        "coverage": 0.4083,
-        "mean_width_c": 22.9627
+        "n_eval": 534,
+        "rmse_c": 5.0443,
+        "mae_c": 4.0884,
+        "coverage": 0.9307,
+        "mean_width_c": 19.1483
       },
       "hotspot_interval_source": "propagated_physics_prior"
     },
     "physics_plus_residual": {
       "overall_oil": {
-        "n_eval": 2400,
-        "rmse_c": 12.5122,
-        "mae_c": 11.838,
-        "coverage": 0.4867,
-        "mean_width_c": 21.868
+        "n_eval": 3875,
+        "rmse_c": 3.3015,
+        "mae_c": 2.5862,
+        "coverage": 0.9301,
+        "mean_width_c": 11.593
       },
       "shift_oil": {
-        "n_eval": 360,
-        "rmse_c": 13.5037,
-        "mae_c": 12.7875,
-        "coverage": 0.4083,
-        "mean_width_c": 21.868
+        "n_eval": 534,
+        "rmse_c": 5.0698,
+        "mae_c": 4.0599,
+        "coverage": 0.7509,
+        "mean_width_c": 11.593
       },
       "hotspot_interval_source": "propagated_physics_prior"
     }
   },
   "rolling_conformal_recalibration_daily_audit": {
-    "n_eval": 2400,
-    "rmse_c": 12.5122,
-    "mae_c": 11.838,
-    "coverage": 0.5104,
-    "mean_width_c": 22.3237
+    "n_eval": 3875,
+    "rmse_c": 3.3015,
+    "mae_c": 2.5862,
+    "coverage": 0.9272,
+    "mean_width_c": 11.4424
   },
   "ablations_where_physics_does_not_win": [
     {
       "slice": "overall_oil",
       "model": "physics_only",
-      "rmse_c": 12.6725,
-      "beaten_by": "persistence",
-      "winner_rmse_c": 4.9131
-    },
-    {
-      "slice": "overall_oil",
-      "model": "physics_plus_residual",
-      "rmse_c": 12.5122,
-      "beaten_by": "persistence",
-      "winner_rmse_c": 4.9131
-    },
-    {
-      "slice": "shift_oil",
-      "model": "physics_only",
-      "rmse_c": 14.1131,
-      "beaten_by": "persistence",
-      "winner_rmse_c": 5.6187
+      "rmse_c": 5.5021,
+      "beaten_by": "physics_plus_residual",
+      "winner_rmse_c": 3.3015
     },
     {
       "slice": "shift_oil",
       "model": "physics_plus_residual",
-      "rmse_c": 13.5037,
-      "beaten_by": "persistence",
-      "winner_rmse_c": 5.6187
+      "rmse_c": 5.0698,
+      "beaten_by": "physics_only",
+      "winner_rmse_c": 5.0443
     }
   ],
   "limitations": [

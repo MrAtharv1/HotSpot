@@ -10,7 +10,7 @@
 </style>
 <rect width="980" height="560" fill="#ffffff" />
 <text x="32" y="30" class="title">HOTSPOT (CausalTwin) — Phase 6 Policy Benchmark (Fixed 24 Crew-Hours)</text>
-<text x="32" y="49" class="muted">MEASURED on SIMULATOR ASSUMPTION (30 paired seeds, 10%/yr baseline) | Headline P4-P2 delta: +0.0036 [-0.0052, +0.0141] (+2.3%)</text>
+<text x="32" y="49" class="muted">MEASURED on SIMULATOR ASSUMPTION (30 paired seeds, 10%/yr baseline) | Headline P4-P2 delta: -0.0010 [-0.0203, +0.0186] (-0.8%)</text>
 <text x="210.0" y="82" class="panel">Expected Failures Prevented (95% CI)</text>
 <text x="603.0" y="82" class="panel">False-Alarm Truck Rolls (lower is better)</text>
 <line x1="210.0" y1="98.0" x2="210.0" y2="494.0" class="grid" />
@@ -18,13 +18,13 @@
 <line x1="603.0" y1="98.0" x2="603.0" y2="494.0" class="grid" />
 <text x="603.0" y="510.0" text-anchor="middle" class="muted mono">0.0</text>
 <line x1="378.5" y1="98.0" x2="378.5" y2="494.0" class="grid" />
-<text x="378.5" y="510.0" text-anchor="middle" class="muted mono">0.12</text>
+<text x="378.5" y="510.0" text-anchor="middle" class="muted mono">0.13</text>
 <line x1="771.5" y1="98.0" x2="771.5" y2="494.0" class="grid" />
-<text x="771.5" y="510.0" text-anchor="middle" class="muted mono">1.7</text>
+<text x="771.5" y="510.0" text-anchor="middle" class="muted mono">2.3</text>
 <line x1="547.0" y1="98.0" x2="547.0" y2="494.0" class="grid" />
-<text x="547.0" y="510.0" text-anchor="middle" class="muted mono">0.25</text>
+<text x="547.0" y="510.0" text-anchor="middle" class="muted mono">0.26</text>
 <line x1="940.0" y1="98.0" x2="940.0" y2="494.0" class="grid" />
-<text x="940.0" y="510.0" text-anchor="middle" class="muted mono">3.4</text>
+<text x="940.0" y="510.0" text-anchor="middle" class="muted mono">4.6</text>
 <text x="200.0" y="113.0" text-anchor="end" class="muted mono">P0_do_nothing</text>
 <rect x="210.0" y="98.0" width="0.0" height="22.0" fill="#a1a1aa" rx="2" />
 <line x1="210.0" y1="109.0" x2="210.0" y2="109.0" class="ci" />
@@ -33,60 +33,60 @@
 <line x1="603.0" y1="109.0" x2="603.0" y2="109.0" class="ci" />
 <text x="609.0" y="113.0" class="muted mono">0.00</text>
 <text x="200.0" y="157.0" text-anchor="end" class="muted mono">P1_threshold_80pct</text>
-<rect x="210.0" y="142.0" width="202.2" height="22.0" fill="#71717a" rx="2" />
-<line x1="400.2" y1="153.0" x2="423.8" y2="153.0" class="ci" />
-<text x="429.8" y="157.0" class="muted mono">0.148</text>
-<rect x="603.0" y="142.0" width="143.7" height="22.0" fill="#71717a" opacity="0.85" rx="2" />
-<line x1="697.7" y1="153.0" x2="798.9" y2="153.0" class="ci" />
-<text x="804.9" y="157.0" class="muted mono">1.47</text>
+<rect x="210.0" y="142.0" width="153.6" height="22.0" fill="#71717a" rx="2" />
+<line x1="345.9" y1="153.0" x2="381.3" y2="153.0" class="ci" />
+<text x="387.3" y="157.0" class="muted mono">0.119</text>
+<rect x="603.0" y="142.0" width="178.3" height="22.0" fill="#71717a" opacity="0.85" rx="2" />
+<line x1="732.4" y1="153.0" x2="832.6" y2="153.0" class="ci" />
+<text x="838.6" y="157.0" class="muted mono">2.43</text>
 <text x="200.0" y="201.0" text-anchor="end" class="muted mono">P2_lgbm_treeshap</text>
-<rect x="210.0" y="186.0" width="209.4" height="22.0" fill="#d97706" rx="2" />
-<line x1="404.2" y1="197.0" x2="432.4" y2="197.0" class="ci" />
-<text x="438.4" y="201.0" class="muted mono">0.154</text>
-<rect x="603.0" y="186.0" width="209.0" height="22.0" fill="#d97706" opacity="0.85" rx="2" />
-<line x1="763.0" y1="197.0" x2="861.0" y2="197.0" class="ci" />
-<text x="867.0" y="201.0" class="muted mono">2.13</text>
+<rect x="210.0" y="186.0" width="169.7" height="22.0" fill="#d97706" rx="2" />
+<line x1="358.9" y1="197.0" x2="397.9" y2="197.0" class="ci" />
+<text x="403.9" y="201.0" class="muted mono">0.131</text>
+<rect x="603.0" y="186.0" width="153.8" height="22.0" fill="#d97706" opacity="0.85" rx="2" />
+<line x1="722.7" y1="197.0" x2="791.0" y2="197.0" class="ci" />
+<text x="797.0" y="201.0" class="muted mono">2.10</text>
 <text x="200.0" y="245.0" text-anchor="end" class="muted mono">P3_unconstrained_l1_cf</text>
-<rect x="210.0" y="230.0" width="204.7" height="22.0" fill="#ea580c" rx="2" />
-<line x1="402.5" y1="241.0" x2="426.9" y2="241.0" class="ci" />
-<text x="432.9" y="245.0" class="muted mono">0.150</text>
-<rect x="603.0" y="230.0" width="235.1" height="22.0" fill="#ea580c" opacity="0.85" rx="2" />
-<line x1="792.3" y1="241.0" x2="883.8" y2="241.0" class="ci" />
-<text x="889.8" y="245.0" class="muted mono">2.40</text>
+<rect x="210.0" y="230.0" width="170.7" height="22.0" fill="#ea580c" rx="2" />
+<line x1="360.5" y1="241.0" x2="399.5" y2="241.0" class="ci" />
+<text x="405.5" y="245.0" class="muted mono">0.132</text>
+<rect x="603.0" y="230.0" width="170.9" height="22.0" fill="#ea580c" opacity="0.85" rx="2" />
+<line x1="737.3" y1="241.0" x2="810.6" y2="241.0" class="ci" />
+<text x="816.6" y="245.0" class="muted mono">2.33</text>
 <text x="200.0" y="289.0" text-anchor="end" class="muted mono">P4_no_physics_prior</text>
-<rect x="210.0" y="274.0" width="222.9" height="22.0" fill="#60a5fa" rx="2" />
-<line x1="424.0" y1="285.0" x2="441.4" y2="285.0" class="ci" />
-<text x="447.4" y="289.0" class="muted mono">0.164</text>
-<rect x="603.0" y="274.0" width="130.6" height="22.0" fill="#60a5fa" opacity="0.85" rx="2" />
-<line x1="701.0" y1="285.0" x2="769.5" y2="285.0" class="ci" />
-<text x="775.5" y="289.0" class="muted mono">1.33</text>
+<rect x="210.0" y="274.0" width="185.9" height="22.0" fill="#60a5fa" rx="2" />
+<line x1="375.9" y1="285.0" x2="415.4" y2="285.0" class="ci" />
+<text x="421.4" y="289.0" class="muted mono">0.143</text>
+<rect x="603.0" y="274.0" width="188.0" height="22.0" fill="#60a5fa" opacity="0.85" rx="2" />
+<line x1="749.5" y1="285.0" x2="830.1" y2="285.0" class="ci" />
+<text x="836.1" y="289.0" class="muted mono">2.57</text>
 <text x="200.0" y="333.0" text-anchor="end" class="muted mono">P4_no_ensemble</text>
-<rect x="210.0" y="318.0" width="218.7" height="22.0" fill="#3b82f6" rx="2" />
-<line x1="418.1" y1="329.0" x2="438.8" y2="329.0" class="ci" />
-<text x="444.8" y="333.0" class="muted mono">0.161</text>
-<rect x="603.0" y="318.0" width="146.9" height="22.0" fill="#3b82f6" opacity="0.85" rx="2" />
-<line x1="707.5" y1="329.0" x2="795.7" y2="329.0" class="ci" />
-<text x="801.7" y="333.0" class="muted mono">1.50</text>
+<rect x="210.0" y="318.0" width="169.7" height="22.0" fill="#3b82f6" rx="2" />
+<line x1="358.9" y1="329.0" x2="400.5" y2="329.0" class="ci" />
+<text x="406.5" y="333.0" class="muted mono">0.131</text>
+<rect x="603.0" y="318.0" width="222.2" height="22.0" fill="#3b82f6" opacity="0.85" rx="2" />
+<line x1="786.2" y1="329.0" x2="869.2" y2="329.0" class="ci" />
+<text x="875.2" y="333.0" class="muted mono">3.03</text>
 <text x="200.0" y="377.0" text-anchor="end" class="muted mono">P4_no_probe_planner</text>
-<rect x="210.0" y="362.0" width="214.6" height="22.0" fill="#2563eb" rx="2" />
-<line x1="413.7" y1="373.0" x2="435.3" y2="373.0" class="ci" />
-<text x="441.3" y="377.0" class="muted mono">0.158</text>
-<rect x="603.0" y="362.0" width="104.5" height="22.0" fill="#2563eb" opacity="0.85" rx="2" />
-<line x1="671.6" y1="373.0" x2="743.4" y2="373.0" class="ci" />
-<text x="749.4" y="377.0" class="muted mono">1.07</text>
+<rect x="210.0" y="362.0" width="171.9" height="22.0" fill="#2563eb" rx="2" />
+<line x1="361.1" y1="373.0" x2="403.0" y2="373.0" class="ci" />
+<text x="409.0" y="377.0" class="muted mono">0.133</text>
+<rect x="603.0" y="362.0" width="114.8" height="22.0" fill="#2563eb" opacity="0.85" rx="2" />
+<line x1="678.7" y1="373.0" x2="759.3" y2="373.0" class="ci" />
+<text x="765.3" y="377.0" class="muted mono">1.57</text>
 <text x="200.0" y="421.0" text-anchor="end" class="muted mono">P4_causaltwin</text>
-<rect x="210.0" y="406.0" width="214.3" height="22.0" fill="#16a34a" rx="2" />
-<line x1="413.2" y1="417.0" x2="434.9" y2="417.0" class="ci" />
-<text x="440.9" y="421.0" class="muted mono">0.157</text>
-<rect x="603.0" y="406.0" width="192.7" height="22.0" fill="#16a34a" opacity="0.85" rx="2" />
-<line x1="749.9" y1="417.0" x2="841.4" y2="417.0" class="ci" />
-<text x="847.4" y="421.0" class="muted mono">1.97</text>
+<rect x="210.0" y="406.0" width="168.4" height="22.0" fill="#16a34a" rx="2" />
+<line x1="358.4" y1="417.0" x2="397.9" y2="417.0" class="ci" />
+<text x="403.9" y="421.0" class="muted mono">0.130</text>
+<rect x="603.0" y="406.0" width="232.0" height="22.0" fill="#16a34a" opacity="0.85" rx="2" />
+<line x1="788.6" y1="417.0" x2="883.8" y2="417.0" class="ci" />
+<text x="889.8" y="421.0" class="muted mono">3.17</text>
 <text x="200.0" y="465.0" text-anchor="end" class="muted mono">P5_oracle</text>
-<rect x="210.0" y="450.0" width="277.3" height="22.0" fill="#18181b" rx="2" />
-<line x1="472.9" y1="461.0" x2="503.0" y2="461.0" class="ci" />
-<text x="509.0" y="465.0" class="muted mono">0.204</text>
-<rect x="603.0" y="450.0" width="0.0" height="22.0" fill="#18181b" opacity="0.85" rx="2" />
-<line x1="603.0" y1="461.0" x2="603.0" y2="461.0" class="ci" />
-<text x="609.0" y="465.0" class="muted mono">0.00</text>
-<text x="32" y="544" class="muted mono">git=200e64b | seeds=100..129 | where_we_lose entries=13 | SIMULATOR ASSUMPTION</text>
+<rect x="210.0" y="450.0" width="276.6" height="22.0" fill="#18181b" rx="2" />
+<line x1="470.9" y1="461.0" x2="503.0" y2="461.0" class="ci" />
+<text x="509.0" y="465.0" class="muted mono">0.213</text>
+<rect x="603.0" y="450.0" width="2.4" height="22.0" fill="#18181b" opacity="0.85" rx="2" />
+<line x1="603.0" y1="461.0" x2="610.3" y2="461.0" class="ci" />
+<text x="616.3" y="465.0" class="muted mono">0.03</text>
+<text x="32" y="544" class="muted mono">git=029d8f0 | seeds=100..129 | where_we_lose entries=14 | SIMULATOR ASSUMPTION</text>
 </svg>

@@ -1,8 +1,8 @@
 # HOTSPOT (`CausalTwin`) — AI Track Technical Disclosure Form
 
-- **Generated UTC:** `2026-12-07T16:50:37.746823+00:00`
+- **Generated UTC:** `2026-12-07T18:57:15.659367+00:00`
 - **Platform:** `Windows-10-10.0.26300-SP0` (`Python 3.11.7`)
-- **Telemetry Source:** `results\telemetry.jsonl` (`96` recorded span(s))
+- **Telemetry Source:** `results\telemetry.jsonl` (`10870` recorded span(s))
 
 ## 1. Models & Provider
 
@@ -15,7 +15,13 @@
 - **Data Report:** Present ([DATA_REPORT.md](docs/DATA_REPORT.md))
 - **Profiled CSVs (`results/preflight_report.json`):**
   - `data\ceew_mathura_SYNTHETIC.csv` [SYNTHETIC_STANDIN]: 960 rows x 6 cols, mode sampling interval `180.0 s`
+  - `data\ceew_smart_meter\CEEW - Smart meter data Mathura 2020.csv` [REAL_CSV]: 3759360 rows x 6 cols, mode sampling interval `180.0 s`
   - `data\ETTm1.csv` [REAL_CSV]: 69680 rows x 8 cols, mode sampling interval `900.0 s`
+  - `data\kaggle_iot\CurrentVoltage.csv` [REAL_CSV]: 19352 rows x 11 cols, mode sampling interval `900.0 s`
+  - `data\kaggle_iot\Overview.csv` [REAL_CSV]: 20316 rows x 8 cols, mode sampling interval `900.0 s`
+  - `data\kaggle_iot\Power.csv` [REAL_CSV]: 19309 rows x 10 cols, mode sampling interval `900.0 s`
+  - `data\kaggle_iot\PowerFactor.csv` [REAL_CSV]: 19308 rows x 16 cols, mode sampling interval `900.0 s`
+  - `data\kaggle_iot\TotalPower.csv` [REAL_CSV]: 19248 rows x 9 cols, mode sampling interval `900.0 s`
   - `data\kaggle_iot_SYNTHETIC.csv` [SYNTHETIC_STANDIN]: 672 rows x 15 cols, mode sampling interval `900.0 s`
 
 ## 3. Fine-Tuning
@@ -24,9 +30,11 @@
 
 ## 4. Training & Calibration Times
 
-- **Calibrated Physics Summary (`twin_validation.json`):** `tau_o=480.0 min, delta_theta_or=20.0 K, train_oil_rmse=4.887 C`
-  - `engine.twin.model.ZeroSensorThermalTwin.fit` (1 run(s)): mean `105.521 ms`, max `105.521 ms`
-  - Causal discovery (`discovery` stage, 4 run(s)): mean `5482.055 ms`, max `7979.350 ms`
+- **Calibrated Physics Summary (`twin_validation.json`):** `tau_o=30.0 min, delta_theta_or=20.0 K, train_oil_rmse=14.6972 C`
+  - `engine.twin.model.LightGBMOnlyThermalModel.fit` (2 run(s)): mean `209.970 ms`, max `214.729 ms`
+  - `engine.twin.model.ZeroSensorPersistenceModel.fit` (2 run(s)): mean `0.998 ms`, max `1.830 ms`
+  - `engine.twin.model.ZeroSensorThermalTwin.fit` (5 run(s)): mean `107.601 ms`, max `113.184 ms`
+  - Causal discovery (`discovery` stage, 8 run(s)): mean `4459.796 ms`, max `7979.350 ms`
 
 ## 5. Token Usage (3 Representative Scenarios)
 
@@ -40,11 +48,11 @@
 
 | Stage | Samples | p50 Latency (ms) | p95 Latency (ms) | Max Peak RSS (MiB) |
 |---|---:|---:|---:|---:|
-| `load` | 1 | 53.719 | 53.719 | 259.32 |
-| `twin` | 2 | 65.696 | 101.538 | 259.32 |
-| `discovery` | 4 | 5404.998 | 7608.270 | 259.77 |
-| `ladder` | 48 | 247.664 | 270.321 | 275.47 |
-| `probe` | 24 | 0.118 | 0.181 | 275.48 |
+| `load` | 3 | 53.719 | 64.135 | 259.32 |
+| `twin` | 24 | 17.134 | 191.406 | 259.32 |
+| `discovery` | 8 | 4221.694 | 7113.496 | 356.84 |
+| `ladder` | 6176 | 60.377 | 92.338 | 356.84 |
+| `probe` | 4642 | 0.128 | 0.234 | 356.84 |
 | `llm` | 6 | 0.333 | 0.787 | 275.93 |
 | `api` | 11 | 4.241 | 6652.260 | 275.93 |
 
