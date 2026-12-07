@@ -67,3 +67,43 @@ def test_make_form_prints_not_measured_when_missing(tmp_path: Path) -> None:
     assert "NOT MEASURED" in md
     assert "- none" in md
     assert "- not used" in md
+
+
+def test_make_form_prints_honest_zero_for_offline_template(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    t_path = tmp_path / "telemetry.jsonl"
+    monkeypatch.setenv("HOTSPOT_TELEMETRY_PATH", str(t_path))
+    monkeypatch.setenv("LLM_PROVIDER", "none")
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+
+    from engine.llm import generate_work_order
+
+    generate_work_order(
+        {
+            "dt_id": "DT-SCEN-SHAP",
+            "recommended_action": "phase_rebalance",
+            "target_phase": "R",
+            "target_shift_amps": 20.0,
+            "window_hours": [13, 23],
+            "options": [
+                {
+                    "action": "phase_rebalance",
+                    "reversible": True,
+                    "cost_inr": 3500.0,
+                    "crew_hours": 3.0,
+                    "expected_peak_hotspot_c": 95.7,
+                    "expected_failure_prob": 0.001,
+                    "failure_risk_reduction": 0.12,
+                }
+            ],
+        },
+        dt_id="DT-SCEN-SHAP",
+        validate_contract=False,
+    )
+    md = render_ai_track_form(
+        results_dir=tmp_path / "missing_results",
+        telemetry_path=t_path,
+        data_report_path=tmp_path / "missing_report.md",
+    )
+    assert "0 (offline template; live LLM NOT MEASURED)" in md

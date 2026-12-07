@@ -342,6 +342,63 @@ def _resolve_json_pointer(doc: Any, pointer: str) -> Any:
     return cur
 
 
+def _compute_headline_efficiency(
+    bench: dict[str, Any], contract: dict[str, Any], source_file: str
+) -> dict[str, Any]:
+    """Compute P4 vs P2 efficiency deltas directly from benchmark/contract JSON."""
+    p4_lakh: float | None = None
+    p2_lakh: float | None = None
+    p4_crew: float | None = None
+    p2_crew: float | None = None
+
+    policies_dict = bench.get("policies") if isinstance(bench, dict) else None
+    if isinstance(policies_dict, dict):
+        p4_entry = policies_dict.get("P4_causaltwin", {})
+        p2_entry = policies_dict.get("P2_lgbm_treeshap", {})
+        p4_lakh = p4_entry.get("failures_prevented_per_lakh_inr", {}).get("mean")
+        p2_lakh = p2_entry.get("failures_prevented_per_lakh_inr", {}).get("mean")
+        p4_crew = p4_entry.get("failures_prevented_per_100_crew_hours", {}).get("mean")
+        p2_crew = p2_entry.get("failures_prevented_per_100_crew_hours", {}).get("mean")
+    else:
+        for row in contract.get("policies", []):
+            pid = row.get("policy_id")
+            if pid == "P4_causaltwin":
+                p4_lakh = row.get("failures_prevented_per_lakh_inr")
+                p4_crew = row.get("failures_prevented_per_100_crew_hours")
+            elif pid == "P2_lgbm_treeshap":
+                p2_lakh = row.get("failures_prevented_per_lakh_inr")
+                p2_crew = row.get("failures_prevented_per_100_crew_hours")
+
+    gain_lakh_pct = (
+        round(((float(p4_lakh) - float(p2_lakh)) / float(p2_lakh)) * 100.0, 1)
+        if p4_lakh is not None and p2_lakh not in (None, 0.0)
+        else None
+    )
+    gain_crew_pct = (
+        round(((float(p4_crew) - float(p2_crew)) / float(p2_crew)) * 100.0, 1)
+        if p4_crew is not None and p2_crew not in (None, 0.0)
+        else None
+    )
+    return {
+        "provenance": "MEASURED",
+        "simulator_assumption": True,
+        "source_result_file": source_file,
+        "p4_policy": "P4_causaltwin",
+        "p2_policy": "P2_lgbm_treeshap",
+        "failures_prevented_per_lakh_inr": {
+            "p4_mean": p4_lakh,
+            "p2_mean": p2_lakh,
+            "relative_gain_pct": gain_lakh_pct,
+        },
+        "failures_prevented_per_100_crew_hours": {
+            "p4_mean": p4_crew,
+            "p2_mean": p2_crew,
+            "relative_gain_pct": gain_crew_pct,
+        },
+        "headline": bench.get("headline") if isinstance(bench, dict) else None,
+    }
+
+
 class _RuntimeState:
     """Lazy-initialized cache container supporting both live and DEMO_OFFLINE=1 modes."""
 
@@ -987,11 +1044,13 @@ def create_app(
             contract_file = "results/benchmark_contract.json"
             bench_file = "results/benchmark.json"
         _validate_contract("BenchmarkResult", contract)
+        headline_efficiency = _compute_headline_efficiency(bench, contract, bench_file)
         return {
             "provenance": "MEASURED",
             "simulator_assumption": True,
             "result_file": bench_file,
             "contract_result_file": contract_file,
+            "headline_efficiency": headline_efficiency,
             "benchmark": bench,
             "contract": contract,
         }

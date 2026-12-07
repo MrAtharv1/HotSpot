@@ -129,24 +129,49 @@ def _extract_decision_fields(decision_json: dict[str, Any], dt_id: str) -> dict[
     }
 
 
+_HINDI_ACTION_LABELS: dict[str, str] = {
+    "phase_rebalance": "फेज री-बैलेंसिंग (R/Y/B लोड संतुलन)",
+    "load_transfer": "फीडर लोड ट्रांसफर",
+    "emergency_derate": "पीक लोड कटौती",
+    "cooling_service": "रेडिएटर/कूलिंग सर्विस",
+    "probe_oil_moisture": "ऑयल नमी (BDV) जांच",
+    "probe_ct_clamp": "क्लैम्प मीटर (CT) जांच",
+    "probe_ir_thermography": "थर्मल (IR) जांच",
+}
+
+
 def _fmt_pct(prob: float) -> str:
     pct = prob * 100.0
-    if abs(pct) >= 1.0 or abs(pct) <= 1e-9:
+    if abs(pct) <= 1e-9:
+        return "0.00%"
+    if abs(pct) >= 1.0:
         return f"{pct:.2f}%"
-    return f"{pct:.3f}%"
+    if abs(pct) >= 0.1:
+        return f"{pct:.3f}%"
+    if abs(pct) >= 0.01:
+        return f"{pct:.4f}%"
+    return f"{pct:.5f}%"
 
 
 def _template_work_order_english(f: dict[str, Any]) -> str:
+    if f["action_type"] == "phase_rebalance":
+        window_line = (
+            f"Complete before {f['start_h']:02d}:00 peak "
+            f"({f['start_h']:02d}:00-{f['end_h']:02d}:00 stress window, "
+            f"{f['crew_hours']:.1f} crew-h, est. Rs {f['cost_inr']:,.0f})."
+        )
+    else:
+        window_line = (
+            f"Window {f['start_h']:02d}:00-{f['end_h']:02d}:00 "
+            f"({f['crew_hours']:.1f} crew-h, est. Rs {f['cost_inr']:,.0f})."
+        )
     return "\n".join(
         [
             (
                 f"Pole/DT {f['dt_id']}: execute {f['action_type']} relieving "
                 f"Phase {f['phase']} by {f['target_amps']:.1f} A."
             ),
-            (
-                f"Window {f['start_h']:02d}:00-{f['end_h']:02d}:00 "
-                f"({f['crew_hours']:.1f} crew-h, est. Rs {f['cost_inr']:,.0f})."
-            ),
+            window_line,
             (
                 f"Target peak hot-spot <= {f['peak_hot']:.1f} C; "
                 "abort immediately if meter vs clamp diverges."
@@ -156,16 +181,25 @@ def _template_work_order_english(f: dict[str, Any]) -> str:
 
 
 def _template_work_order_hindi(f: dict[str, Any]) -> str:
+    hi_action = _HINDI_ACTION_LABELS.get(f["action_type"], f["action_type"])
+    if f["action_type"] == "phase_rebalance":
+        window_line = (
+            f"{f['start_h']:02d}:00 पीक से पहले पूरा करें "
+            f"({f['start_h']:02d}:00-{f['end_h']:02d}:00 तनाव अवधि, "
+            f"{f['crew_hours']:.1f} घंटे, अनुमानित लागत Rs {f['cost_inr']:,.0f})।"
+        )
+    else:
+        window_line = (
+            f"कार्य समय {f['start_h']:02d}:00-{f['end_h']:02d}:00 "
+            f"({f['crew_hours']:.1f} घंटे, अनुमानित लागत Rs {f['cost_inr']:,.0f})।"
+        )
     return "\n".join(
         [
             (
                 f"पोल/डीटी {f['dt_id']}: Phase {f['phase']} पर "
-                f"{f['target_amps']:.1f} A लोड कम करने हेतु {f['action_type']} करें।"
+                f"{f['target_amps']:.1f} A लोड कम करने हेतु {hi_action} करें।"
             ),
-            (
-                f"कार्य समय {f['start_h']:02d}:00-{f['end_h']:02d}:00 "
-                f"({f['crew_hours']:.1f} घंटे, अनुमानित लागत Rs {f['cost_inr']:,.0f})।"
-            ),
+            window_line,
             (
                 f"लक्षित हॉट-स्पॉट तापमान {f['peak_hot']:.1f} C के भीतर रखें; "
                 "क्लैम्प रीडिंग भिन्न होने पर कार्य रोकें।"

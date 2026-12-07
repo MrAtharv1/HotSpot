@@ -132,10 +132,18 @@ def _llm_scenario_rows(records: list[dict[str, Any]]) -> list[str]:
                 "NOT MEASURED | NOT MEASURED |"
             )
         else:
-            models = ", ".join(info["model_ids"]) if info["model_ids"] else "NOT MEASURED"
+            model_ids = list(info.get("model_ids", []))
+            models = ", ".join(model_ids) if model_ids else "NOT MEASURED"
+            is_offline_only = model_ids == ["offline-template-v1"]
+            if is_offline_only and float(info["mean_tokens_in"]) == 0.0:
+                tok_in_str = "0 (offline template; live LLM NOT MEASURED)"
+                tok_out_str = "0 (offline template; live LLM NOT MEASURED)"
+            else:
+                tok_in_str = str(info["mean_tokens_in"])
+                tok_out_str = str(info["mean_tokens_out"])
             rows.append(
                 f"| {label} | `{fn_short}` | {info['count']} | "
-                f"{info['mean_tokens_in']} | {info['mean_tokens_out']} | "
+                f"{tok_in_str} | {tok_out_str} | "
                 f"`{models}` | {info['p50_ms']:.3f} |"
             )
     return rows

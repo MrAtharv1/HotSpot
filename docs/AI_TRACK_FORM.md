@@ -1,8 +1,8 @@
 # HOTSPOT (`CausalTwin`) — AI Track Technical Disclosure Form
 
-- **Generated UTC:** `2026-12-07T16:36:35.953249+00:00`
+- **Generated UTC:** `2026-12-07T16:50:37.746823+00:00`
 - **Platform:** `Windows-10-10.0.26300-SP0` (`Python 3.11.7`)
-- **Telemetry Source:** `results\telemetry.jsonl` (`114` recorded span(s))
+- **Telemetry Source:** `results\telemetry.jsonl` (`96` recorded span(s))
 
 ## 1. Models & Provider
 
@@ -25,28 +25,28 @@
 ## 4. Training & Calibration Times
 
 - **Calibrated Physics Summary (`twin_validation.json`):** `tau_o=480.0 min, delta_theta_or=20.0 K, train_oil_rmse=4.887 C`
-  - `engine.twin.model.ZeroSensorThermalTwin.fit` (2 run(s)): mean `46.884 ms`, max `58.687 ms`
-  - Causal discovery (`discovery` stage, 4 run(s)): mean `2310.412 ms`, max `3658.749 ms`
+  - `engine.twin.model.ZeroSensorThermalTwin.fit` (1 run(s)): mean `105.521 ms`, max `105.521 ms`
+  - Causal discovery (`discovery` stage, 4 run(s)): mean `5482.055 ms`, max `7979.350 ms`
 
 ## 5. Token Usage (3 Representative Scenarios)
 
 | Scenario | Function | Samples | Mean Tokens In | Mean Tokens Out | Model ID | p50 Latency (ms) |
 |---|---|---:|---:|---:|---|---:|
-| Explain an alert | `explain_recommendation` | 1 | 1047.0 | 51.0 | `offline-template-v1` | 0.229 |
-| English work order | `generate_work_order_en` | 1 | 1048.0 | 51.0 | `offline-template-v1` | 0.278 |
-| Hindi work order | `generate_work_order_hi` | 1 | 1046.0 | 57.0 | `offline-template-v1` | 0.291 |
+| Explain an alert | `explain_recommendation` | 2 | 0 (offline template; live LLM NOT MEASURED) | 0 (offline template; live LLM NOT MEASURED) | `offline-template-v1` | 0.312 |
+| English work order | `generate_work_order_en` | 2 | 0 (offline template; live LLM NOT MEASURED) | 0 (offline template; live LLM NOT MEASURED) | `offline-template-v1` | 0.236 |
+| Hindi work order | `generate_work_order_hi` | 2 | 0 (offline template; live LLM NOT MEASURED) | 0 (offline template; live LLM NOT MEASURED) | `offline-template-v1` | 0.690 |
 
 ## 6. End-to-End Latency Split by Stage
 
 | Stage | Samples | p50 Latency (ms) | p95 Latency (ms) | Max Peak RSS (MiB) |
 |---|---:|---:|---:|---:|
-| `load` | 1 | 2735.484 | 2735.484 | 260.05 |
-| `twin` | 4 | 19.739 | 55.146 | 274.92 |
-| `discovery` | 4 | 2166.358 | 3444.838 | 260.05 |
-| `ladder` | 49 | 246.483 | 274.243 | 274.94 |
-| `probe` | 24 | 0.132 | 0.315 | 274.41 |
-| `llm` | 3 | 0.278 | 0.290 | 274.95 |
-| `api` | 29 | 0.013 | 229.177 | 274.95 |
+| `load` | 1 | 53.719 | 53.719 | 259.32 |
+| `twin` | 2 | 65.696 | 101.538 | 259.32 |
+| `discovery` | 4 | 5404.998 | 7608.270 | 259.77 |
+| `ladder` | 48 | 247.664 | 270.321 | 275.47 |
+| `probe` | 24 | 0.118 | 0.181 | 275.48 |
+| `llm` | 6 | 0.333 | 0.787 | 275.93 |
+| `api` | 11 | 4.241 | 6652.260 | 275.93 |
 
 ## 7. Hardware / GPU
 

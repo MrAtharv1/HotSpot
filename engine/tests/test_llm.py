@@ -63,7 +63,7 @@ def test_offline_llm_client_zero_network_and_telemetry_logging(
     )
     assert resp.used_fallback is True
     assert resp.model_id == OFFLINE_MODEL_ID
-    assert resp.tokens_in > 0 and resp.tokens_out > 0
+    assert resp.tokens_in == 0 and resp.tokens_out == 0
 
     records = read_telemetry_records(telemetry_file)
     assert len(records) == 1
@@ -71,8 +71,8 @@ def test_offline_llm_client_zero_network_and_telemetry_logging(
     assert rec["stage"] == "llm"
     assert rec["status"] == "ok"
     assert rec["model_id"] == OFFLINE_MODEL_ID
-    assert rec["tokens_in"] == resp.tokens_in
-    assert rec["tokens_out"] == resp.tokens_out
+    assert rec["tokens_in"] == 0
+    assert rec["tokens_out"] == 0
 
 
 def test_work_order_bilingual_contract_and_hindi_review_flag(
@@ -93,18 +93,24 @@ def test_work_order_bilingual_contract_and_hindi_review_flag(
     assert bundle.guard_hindi.passed is True
     assert bundle.guard_explanation.passed is True
 
+    assert "Complete before 13:00 peak (13:00-23:00 stress window" in bundle.english_lines[1]
+    assert "फेज री-बैलेंसिंग (R/Y/B लोड संतुलन)" in bundle.hindi_lines[0]
+    assert "phase_rebalance" not in "\n".join(bundle.hindi_lines)
+    assert "13:00 पीक से पहले पूरा करें (13:00-23:00 तनाव अवधि" in bundle.hindi_lines[1]
+
     wo = bundle.work_order
     assert wo["contract_version"] == "1.0.0"
     assert wo["action_type"] == "phase_rebalance"
     assert any(line.startswith("[EN]") for line in wo["field_steps"])
     assert any(HINDI_REVIEW_STATUS in line for line in wo["field_steps"])
 
-    # Verify all 3 representative LLM scenarios landed in telemetry.jsonl
+    # Verify all 3 representative LLM scenarios landed in telemetry.jsonl with 0 tokens offline
     rows = read_telemetry_records(telemetry_file)
     fn_names = {r["function"].rsplit(".", 1)[-1] for r in rows}
     assert {"generate_work_order_en", "generate_work_order_hi", "explain_recommendation"}.issubset(
         fn_names
     )
+    assert all(r["tokens_in"] == 0 and r["tokens_out"] == 0 for r in rows)
 
 
 def test_number_guard_passes_valid_rounding_shorthand_commas_and_ranges() -> None:
@@ -175,3 +181,30 @@ def test_extract_log_covariates_tagged_unverified_prior_only() -> None:
         assert item["status"] == "UNVERIFIED_PRIOR"
         assert item["causal_authority"] is False
         assert item["edge_created"] is False
+
+
+@pytest.mark.parametrize(
+    ("action", "expected_hindi"),
+    [
+        ("phase_rebalance", "फेज री-बैलेंसिंग (R/Y/B लोड संतुलन)"),
+        ("load_transfer", "फीडर लोड ट्रांसफर"),
+        ("emergency_derate", "पीक लोड कटौती"),
+        ("cooling_service", "रेडिएटर/कूलिंग सर्विस"),
+        ("probe_oil_moisture", "ऑयल नमी (BDV) जांच"),
+        ("probe_ct_clamp", "क्लैम्प मीटर (CT) जांच"),
+        ("probe_ir_thermography", "थर्मल (IR) जांच"),
+    ],
+)
+def test_hindi_action_labels_mapping_passes_number_guard(
+    monkeypatch: pytest.MonkeyPatch, action: str, expected_hindi: str
+) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", "none")
+    monkeypatch.delenv("LLM_API_KEY", raising=False)
+    src = _sample_decision_json()
+    src["recommended_action"] = action
+    src["options"][0]["action"] = action  # type: ignore[index]
+    bundle = generate_work_order(src, dt_id="DT-SCEN-SHAP", validate_contract=True)
+    hi_text = "\n".join(bundle.hindi_lines)
+    assert expected_hindi in hi_text
+    assert action not in hi_text
+    assert bundle.guard_hindi.passed is True

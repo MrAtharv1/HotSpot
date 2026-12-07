@@ -111,15 +111,19 @@ def test_live_and_offline_endpoints_validate_contracts_with_identical_shapes(
     assert no_p_live["propose_probe"] is False and no_p_off["propose_probe"] is False
     assert set(no_p_live.keys()) == set(no_p_off.keys())
 
-    # 7. /benchmark -> BenchmarkResult.schema.json
+    # 7. /benchmark -> BenchmarkResult.schema.json + headline_efficiency
     b_off = off_client.get("/benchmark").json()
     _validate("BenchmarkResult", b_live["contract"])
     _validate("BenchmarkResult", b_off["contract"])
     assert set(b_live.keys()) == set(b_off.keys())
+    eff = b_live["headline_efficiency"]
+    assert eff["failures_prevented_per_lakh_inr"]["relative_gain_pct"] == 97.8
+    assert eff["failures_prevented_per_100_crew_hours"]["relative_gain_pct"] == 16.9
+    assert eff["headline"] is not None
 
     # 8. /claims -> every claim validates against Claim.schema.json
     c_off = off_client.get("/claims").json()
-    assert len(c_live["claims"]) >= 4
+    assert len(c_live["claims"]) >= 12
     for cl in c_live["claims"]:
         _validate("Claim", cl)
     for cl in c_off["claims"]:

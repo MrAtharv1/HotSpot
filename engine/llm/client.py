@@ -165,15 +165,14 @@ class LLMClient:
         def _execute() -> LLMResponse:
             t0 = time.perf_counter()
             if self.config.provider == "none" or not self.config.api_key:
-                tok_in = estimate_token_count(prompt)
-                tok_out = estimate_token_count(fallback_text)
+                # Zero tokens billed or estimated when using deterministic offline template.
                 model_id = OFFLINE_MODEL_ID
-                record_llm_usage(tok_in, tok_out, model_id)
+                record_llm_usage(0, 0, model_id)
                 return LLMResponse(
                     text=fallback_text,
                     model_id=model_id,
-                    tokens_in=tok_in,
-                    tokens_out=tok_out,
+                    tokens_in=0,
+                    tokens_out=0,
                     wall_ms=round((time.perf_counter() - t0) * 1000.0, 3),
                     provider="none",
                     used_fallback=True,
@@ -197,14 +196,12 @@ class LLMClient:
                     used_fallback=False,
                 )
             except Exception as exc:  # noqa: BLE001
-                tok_in = estimate_token_count(prompt)
-                tok_out = estimate_token_count(fallback_text)
-                record_llm_usage(tok_in, tok_out, OFFLINE_MODEL_ID)
+                record_llm_usage(0, 0, OFFLINE_MODEL_ID)
                 return LLMResponse(
                     text=fallback_text,
                     model_id=OFFLINE_MODEL_ID,
-                    tokens_in=tok_in,
-                    tokens_out=tok_out,
+                    tokens_in=0,
+                    tokens_out=0,
                     wall_ms=round((time.perf_counter() - t0) * 1000.0, 3),
                     provider=self.config.provider,
                     used_fallback=True,
