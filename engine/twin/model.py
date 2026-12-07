@@ -22,6 +22,7 @@ from engine.physics import (
     effective_load_pu,
     rated_lv_current_amps,
 )
+from engine.telemetry import traced
 from engine.twin.calibrator import (
     PhysicsCalibrationResult,
     calibrate_thermal_params,
@@ -137,6 +138,7 @@ class ZeroSensorThermalTwin:
             initial_oil_c=initial_oil_c,
         )
 
+    @traced("twin")
     def fit(
         self,
         train_inputs: MeterInputs,
@@ -235,6 +237,7 @@ class ZeroSensorThermalTwin:
 
         return self
 
+    @traced("twin")
     def predict(
         self,
         inputs: MeterInputs,
@@ -340,6 +343,7 @@ class ZeroSensorPersistenceModel:
         self.last_cal_oil_c_: float = 55.0
         self.oil_conformal_: SplitConformalInterval | None = None
 
+    @traced("twin")
     def fit(
         self,
         train_oil_c: NDArray[np.float64],
@@ -353,6 +357,7 @@ class ZeroSensorPersistenceModel:
         self.oil_conformal_ = SplitConformalInterval(alpha=self.alpha).fit(cal_oil_c, cal_pred)
         return self
 
+    @traced("twin")
     def predict(self, inputs: MeterInputs) -> TwinPrediction:
         assert self.oil_conformal_ is not None
         n = len(inputs)
@@ -391,6 +396,7 @@ class LightGBMOnlyThermalModel:
         self.oil_conformal_: SplitConformalInterval | None = None
         self.hotspot_conformal_: SplitConformalInterval | None = None
 
+    @traced("twin")
     def fit(
         self,
         train_inputs: MeterInputs,
@@ -432,6 +438,7 @@ class LightGBMOnlyThermalModel:
             )
         return self
 
+    @traced("twin")
     def predict(self, inputs: MeterInputs) -> TwinPrediction:
         assert (
             self.imputer_ is not None

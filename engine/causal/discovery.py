@@ -27,6 +27,7 @@ from engine.causal.schema import (
     RegimeInvarianceResult,
 )
 from engine.causal.variables import EXOGENOUS_VARS, CausalDataset
+from engine.telemetry import traced
 
 
 def _git_hash() -> str:
@@ -399,6 +400,7 @@ def unverified_prior_edges() -> tuple[CausalEdge, ...]:
     )
 
 
+@traced("discovery")
 def discover_residual_causal_graph(
     dataset: CausalDataset,
     config: DiscoveryConfig | None = None,

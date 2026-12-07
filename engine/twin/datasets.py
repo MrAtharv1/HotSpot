@@ -10,6 +10,7 @@ import pandas as pd
 from numpy.typing import NDArray
 
 from engine.physics import rated_lv_current_amps
+from engine.telemetry import traced
 from engine.twin.features import MeterInputs
 
 
@@ -228,6 +229,7 @@ def _load_ettm1(data_dir: Path, max_rows: int | None = 12_000) -> TierADataset |
     )
 
 
+@traced("load")
 def load_tier_a_dataset(
     data_dir: Path = Path("data"),
     prefer: str = "auto",

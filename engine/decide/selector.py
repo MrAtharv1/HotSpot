@@ -16,6 +16,7 @@ from engine.decide.effects import (
     simulate_action_draw,
 )
 from engine.physics import ThermalParams
+from engine.telemetry import traced
 from engine.twin import MeterInputs, clean_meter_inputs_causal
 
 HYPOTHESIS_ORDER: tuple[Hypothesis, ...] = (
@@ -103,6 +104,7 @@ def _block_bootstrap_meter_inputs(
     )
 
 
+@traced("ladder")
 def evaluate_action_ladder(
     dt_id: str,
     meter_inputs: MeterInputs,

@@ -7,6 +7,7 @@ import dataclasses
 from engine.causal import Hypothesis
 from engine.decide.actions import DecideActionId, DecisionConfig, ProbeSpec
 from engine.decide.selector import HYPOTHESIS_ORDER, ActionRecommendation
+from engine.telemetry import traced
 
 # Likelihood tables P(outcome | true_hypothesis) grounded in Phase 4 IDENTIFIABILITY_TABLE.md
 PROBE_LIKELIHOODS: dict[str, dict[str, dict[Hypothesis, float]]] = {
@@ -113,6 +114,7 @@ def _best_action_for_weights(
     return best_act, best_loss
 
 
+@traced("probe")
 def plan_diagnostic_probe(
     rec: ActionRecommendation,
     cfg: DecisionConfig | None = None,
