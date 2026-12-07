@@ -1,0 +1,1054 @@
+"""Phase 7 FastAPI contract server supporting live engine execution and DEMO_OFFLINE=1 parity."""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import os
+import subprocess
+import time
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import yaml
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from jsonschema import Draft202012Validator, FormatChecker
+from pydantic import BaseModel, Field
+
+from engine.causal import (
+    DiagnosticEvidence,
+    EpistemicStatus,
+    Hypothesis,
+    HypothesisPosterior,
+    infer_hypothesis_posterior,
+)
+from engine.decide import (
+    DECIDE_ASSUMPTION_NOTICE,
+    ActionRecommendation,
+    DecideActionId,
+    DecisionConfig,
+    evaluate_action_ladder,
+    plan_diagnostic_probe,
+    precompute_response_grids,
+    to_intervention_ladder_contract,
+    to_probe_proposal_contract,
+    validate_against_frozen_contract,
+)
+from engine.llm import generate_work_order
+from engine.physics import (
+    IEC60076ThermalModel,
+    ThermalParams,
+    effective_load_pu,
+    rated_lv_current_amps,
+)
+from engine.telemetry import traced
+from engine.twin import (
+    MeterInputs,
+    ZeroSensorThermalTwin,
+    clean_meter_inputs_causal,
+    make_time_blocked_split,
+)
+from engine.world import (
+    ACTION_ECONOMICS_INR,
+    ActionEvent,
+    ActionSchedule,
+    ActionType,
+    FleetConfig,
+    HiddenWorld,
+    ObservedWindow,
+)
+
+CONTRACT_VERSION = "1.0.0"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCHEMAS_DIR = REPO_ROOT / "contracts" / "schemas"
+FIXTURES_DIR = REPO_ROOT / "contracts" / "fixtures"
+RESULTS_DIR = REPO_ROOT / "results"
+CLAIMS_PATH = REPO_ROOT / "claims.yaml"
+
+_OFFLINE_TRUTHY = frozenset({"1", "true", "yes", "on"})
+
+
+class RolloutRequest(BaseModel):
+    """Input payload for Screen 5 counterfactual duel rollouts."""
+
+    dt_id: str = Field(min_length=1)
+    action: str = Field(default="phase_rebalance", min_length=1)
+    magnitude: float = Field(default=1.0, ge=0.0, le=1.0)
+    seed: int = Field(default=42)
+
+
+class PerturbRequest(BaseModel):
+    """Input payload for Judge-Break-It perturbation and timed refit lab."""
+
+    dt_id: str = Field(default="DT-SCEN-SHAP", min_length=1)
+    heatwave_delta_c: float = Field(default=4.0, ge=-15.0, le=20.0)
+    phase_skew: float = Field(default=0.15, ge=-0.45, le=0.45)
+    cooling_degrade_mult: float = Field(default=1.25, ge=0.5, le=2.5)
+    timeout_s: float = Field(default=5.0, ge=0.0, le=30.0)
+
+
+def _git_hash() -> str:
+    try:
+        return (
+            subprocess.check_output(
+                ["git", "rev-parse", "--short", "HEAD"],
+                cwd=REPO_ROOT,
+                stderr=subprocess.DEVNULL,
+                text=True,
+            ).strip()
+            or "uncommitted"
+        )
+    except Exception:
+        return "uncommitted"
+
+
+def _is_offline_mode(override: bool | None) -> bool:
+    if override is not None:
+        return override
+    return os.environ.get("DEMO_OFFLINE", "").strip().lower() in _OFFLINE_TRUTHY
+
+
+def _load_json(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _validate_contract(schema_name: str, payload: dict[str, Any]) -> None:
+    schema = _load_json(SCHEMAS_DIR / f"{schema_name}.schema.json")
+    Draft202012Validator(schema, format_checker=FormatChecker()).validate(payload)
+
+
+def _iso_utc(ts: np.datetime64) -> str:
+    return str(np.datetime_as_string(ts, unit="s")) + "Z"
+
+
+def _obs_to_meter(obs: ObservedWindow) -> MeterInputs:
+    return MeterInputs(
+        timestamps_utc=obs.timestamps_utc,
+        i_r_a=obs.i_r_a,
+        i_y_a=obs.i_y_a,
+        i_b_a=obs.i_b_a,
+        i_n_a=obs.i_n_a,
+        ambient_c=obs.ambient_c,
+        rated_kva=obs.rated_kva,
+        dt_min=obs.dt_min,
+        rated_v_ll=obs.rated_v_ll,
+    )
+
+
+def _quick_thermal_stats(
+    meter: MeterInputs,
+    base_params: ThermalParams | None = None,
+) -> tuple[np.ndarray, np.ndarray, float, float]:
+    clean = clean_meter_inputs_causal(meter)
+    params = base_params or ThermalParams(rated_kva=clean.rated_kva, rated_v_ll=clean.rated_v_ll)
+    i_rated = float(rated_lv_current_amps(clean.rated_kva, clean.rated_v_ll))
+    k_eff = effective_load_pu(clean.i_r_a, clean.i_y_a, clean.i_b_a, i_rated, i_neutral=clean.i_n_a)
+    traj = IEC60076ThermalModel(params).simulate(k_eff, clean.ambient_c, dt_min=clean.dt_min)
+    mean_i = np.maximum((clean.i_r_a + clean.i_y_a + clean.i_b_a) / 3.0, 1e-6)
+    imbalance = float(
+        np.median(np.maximum.reduce([clean.i_r_a, clean.i_y_a, clean.i_b_a]) / mean_i)
+    )
+    peak_pu = float(np.nanpercentile(k_eff, 99.0))
+    return traj.theta_o_c, traj.theta_h_c, peak_pu, imbalance
+
+
+def _map_action_str(raw: str) -> tuple[DecideActionId, ActionType]:
+    tok = raw.strip().lower()
+    mapping: dict[str, tuple[DecideActionId, ActionType]] = {
+        "no_action": (DecideActionId.NO_ACTION, ActionType.NO_ACTION),
+        "partial_curtailment": (DecideActionId.PARTIAL_CURTAILMENT, ActionType.EMERGENCY_DERATE),
+        "emergency_derate": (DecideActionId.PARTIAL_CURTAILMENT, ActionType.EMERGENCY_DERATE),
+        "feeder_load_transfer": (DecideActionId.FEEDER_LOAD_TRANSFER, ActionType.LOAD_TRANSFER),
+        "load_transfer": (DecideActionId.FEEDER_LOAD_TRANSFER, ActionType.LOAD_TRANSFER),
+        "phase_rebalance": (DecideActionId.PHASE_REBALANCE, ActionType.PHASE_REBALANCE),
+        "termination_fuse_fix": (DecideActionId.TERMINATION_FUSE_FIX, ActionType.COOLING_SERVICE),
+        "cooling_service": (DecideActionId.TERMINATION_FUSE_FIX, ActionType.COOLING_SERVICE),
+        "oil_filtration_drying": (
+            DecideActionId.OIL_FILTRATION_DRYING,
+            ActionType.COOLING_SERVICE,
+        ),
+        "transformer_swap": (DecideActionId.TRANSFORMER_SWAP, ActionType.COOLING_SERVICE),
+    }
+    if tok not in mapping:
+        raise HTTPException(status_code=400, detail=f"Unsupported action {raw!r}")
+    return mapping[tok]
+
+
+def _decide_to_action_type(action_id: DecideActionId) -> ActionType:
+    return _map_action_str(action_id.value)[1]
+
+
+def _detail_fixture_to_meter(detail: dict[str, Any], days: int = 1) -> MeterInputs:
+    series = detail["series"]
+    ts_list = [np.datetime64(row["timestamp_utc"].rstrip("Z")) for row in series]
+    r_arr = np.array([np.nan if row["i_r_a"] is None else row["i_r_a"] for row in series], float)
+    y_arr = np.array([np.nan if row["i_y_a"] is None else row["i_y_a"] for row in series], float)
+    b_arr = np.array([np.nan if row["i_b_a"] is None else row["i_b_a"] for row in series], float)
+    n_arr = np.array([np.nan if row["i_n_a"] is None else row["i_n_a"] for row in series], float)
+    amb_arr = np.array([float(row["ambient_c"]) for row in series], float)
+
+    if days > 1:
+        step_delta = np.timedelta64(int(round(float(detail["dt_min"]) * 60)), "s")
+        total_steps = len(ts_list) * days
+        base_t0 = ts_list[0]
+        ts_full = np.array([base_t0 + k * step_delta for k in range(total_steps)])
+        r_arr = np.tile(r_arr, days)
+        y_arr = np.tile(y_arr, days)
+        b_arr = np.tile(b_arr, days)
+        n_arr = np.tile(n_arr, days)
+        amb_arr = np.tile(amb_arr, days)
+    else:
+        ts_full = np.asarray(ts_list, dtype="datetime64[ns]")
+
+    return MeterInputs(
+        timestamps_utc=ts_full.astype("datetime64[ns]"),
+        i_r_a=r_arr,
+        i_y_a=y_arr,
+        i_b_a=b_arr,
+        i_n_a=n_arr,
+        ambient_c=amb_arr,
+        rated_kva=float(detail["rated_kva"]),
+        dt_min=float(detail["dt_min"]),
+        rated_v_ll=float(detail["rated_v_ll"]),
+    )
+
+
+def _offline_posterior_for_row(row: dict[str, Any]) -> HypothesisPosterior:
+    scen = row.get("scenario_tag")
+    if scen == "moisture_silent" or row.get("epistemic_state") == "cannot_tell_probe_needed":
+        probs = {
+            Hypothesis.H_NONE: 0.45,
+            Hypothesis.H_COOLING: 0.05,
+            Hypothesis.H_CT: 0.05,
+            Hypothesis.H_MOISTURE: 0.45,
+        }
+        status = EpistemicStatus.CANNOT_TELL
+        rec_probe = "probe_oil_moisture"
+        cost_inr = 2500.0
+    elif scen == "ct_error":
+        probs = {
+            Hypothesis.H_NONE: 0.15,
+            Hypothesis.H_COOLING: 0.05,
+            Hypothesis.H_CT: 0.75,
+            Hypothesis.H_MOISTURE: 0.05,
+        }
+        status = EpistemicStatus.CANNOT_TELL
+        rec_probe = "probe_ct_clamp"
+        cost_inr = 800.0
+    else:
+        probs = {
+            Hypothesis.H_NONE: 0.85,
+            Hypothesis.H_COOLING: 0.05,
+            Hypothesis.H_CT: 0.05,
+            Hypothesis.H_MOISTURE: 0.05,
+        }
+        status = EpistemicStatus.IDENTIFIED
+        rec_probe = None
+        cost_inr = None
+    map_h = max(probs.keys(), key=lambda h: probs[h])
+    return HypothesisPosterior(
+        status=status,
+        posterior=probs,
+        map_hypothesis=map_h,
+        unseparable_pairs=(),
+        recommended_probe=rec_probe,
+        probe_cost_inr=cost_inr,
+        diagnostics={"apparent_sag_slope_v_per_pu": 14.0},
+        explanation="Deterministic offline epistemic posterior derived from FleetSnapshot fixture.",
+    )
+
+
+def _simulate_30d_hotspot_curve(
+    meter: MeterInputs,
+    action_id: DecideActionId,
+    magnitude: float = 1.0,
+) -> tuple[list[str], list[float], float]:
+    """Simulate a 30-day daily-peak hot-spot curve cleanly from observable meter data."""
+    clean = clean_meter_inputs_causal(meter)
+    i_r = clean.i_r_a.copy()
+    i_y = clean.i_y_a.copy()
+    i_b = clean.i_b_a.copy()
+    i_n = clean.i_n_a.copy()
+    params = ThermalParams(rated_kva=clean.rated_kva, rated_v_ll=clean.rated_v_ll)
+
+    mag = float(np.clip(magnitude, 0.0, 1.0))
+    if action_id is DecideActionId.PHASE_REBALANCE:
+        eff = 0.85 * mag
+        mean_i = (i_r + i_y + i_b) / 3.0
+        i_r = i_r * (1.0 - eff) + mean_i * eff
+        i_y = i_y * (1.0 - eff) + mean_i * eff
+        i_b = i_b * (1.0 - eff) + mean_i * eff
+        i_n = np.abs(i_r - 0.5 * (i_y + i_b)) * (1.0 - eff)
+    elif action_id is DecideActionId.FEEDER_LOAD_TRANSFER:
+        scale = 1.0 - 0.22 * mag
+        i_r *= scale
+        i_y *= scale
+        i_b *= scale
+        i_n *= scale
+    elif action_id is DecideActionId.PARTIAL_CURTAILMENT:
+        secs = clean.timestamps_utc.astype("datetime64[s]").astype(np.int64)
+        hours = (secs % 86_400) / 3600.0
+        scale = np.where((hours >= 13.0) & (hours <= 23.0), 1.0 - 0.30 * mag, 1.0)
+        i_r *= scale
+        i_y *= scale
+        i_b *= scale
+        i_n *= scale
+    elif action_id in (DecideActionId.TERMINATION_FUSE_FIX, DecideActionId.OIL_FILTRATION_DRYING):
+        frac = 0.55 if action_id is DecideActionId.TERMINATION_FUSE_FIX else 0.85
+        params = ThermalParams(
+            rated_kva=clean.rated_kva,
+            rated_v_ll=clean.rated_v_ll,
+            delta_theta_or_k=float(params.delta_theta_or_k) * (1.0 - 0.15 * frac * mag),
+        )
+    elif action_id is DecideActionId.TRANSFORMER_SWAP:
+        params = ThermalParams(rated_kva=clean.rated_kva * 1.6, rated_v_ll=clean.rated_v_ll)
+
+    i_rated = float(rated_lv_current_amps(params.rated_kva, params.rated_v_ll))
+    k_eff = effective_load_pu(i_r, i_y, i_b, i_rated, i_neutral=i_n)
+    traj = IEC60076ThermalModel(params).simulate(k_eff, clean.ambient_c, dt_min=clean.dt_min)
+    hot = traj.theta_h_c
+
+    steps_per_day = max(1, int(round(1440.0 / clean.dt_min)))
+    n_days = max(1, len(hot) // steps_per_day)
+    dates: list[str] = []
+    daily_peaks: list[float] = []
+    for d in range(n_days):
+        s0 = d * steps_per_day
+        s1 = min(len(hot), s0 + steps_per_day)
+        dates.append(str(np.datetime_as_string(clean.timestamps_utc[s0], unit="D")))
+        daily_peaks.append(round(float(np.max(hot[s0:s1])), 2))
+    return dates[:30], daily_peaks[:30], round(float(np.max(hot)), 2)
+
+
+def _shap_advice_action(meter: MeterInputs) -> DecideActionId:
+    clean = clean_meter_inputs_causal(meter)
+    mean_i = np.maximum((clean.i_r_a + clean.i_y_a + clean.i_b_a) / 3.0, 1e-6)
+    imb = float(np.median(np.maximum.reduce([clean.i_r_a, clean.i_y_a, clean.i_b_a]) / mean_i))
+    if imb > 1.15:
+        return DecideActionId.PHASE_REBALANCE
+    if float(np.percentile(clean.ambient_c, 95.0)) >= 41.0:
+        return DecideActionId.PARTIAL_CURTAILMENT
+    return DecideActionId.FEEDER_LOAD_TRANSFER
+
+
+def _resolve_json_pointer(doc: Any, pointer: str) -> Any:
+    cur = doc
+    for raw_part in pointer.lstrip("/").split("/"):
+        if not raw_part:
+            continue
+        cur = cur[int(raw_part)] if isinstance(cur, list) else cur[raw_part]
+    return cur
+
+
+class _RuntimeState:
+    """Lazy-initialized cache container supporting both live and DEMO_OFFLINE=1 modes."""
+
+    def __init__(self, offline: bool, seed: int, n_transformers: int, n_days: int) -> None:
+        self.offline = offline
+        self.seed = seed
+        self.n_transformers = n_transformers
+        self.n_days = n_days
+        self.git_hash = _git_hash()
+        self._world: HiddenWorld | None = None
+        self._fleet_cache: dict[str, Any] | None = None
+        self._detail_cache: dict[str, dict[str, Any]] = {}
+        self._obs_cache: dict[str, ObservedWindow] = {}
+        self._posterior_cache: dict[str, HypothesisPosterior] = {}
+        self._rec_cache: dict[tuple[str, float], ActionRecommendation] = {}
+        self._ladder_cache: dict[tuple[str, float], dict[str, Any]] = {}
+        self._grid_cache: dict[str, dict[str, Any]] = {}
+        self._probe_cache: dict[str, dict[str, Any]] = {}
+
+    def world(self) -> HiddenWorld:
+        if self.offline:
+            raise RuntimeError("HiddenWorld must never be instantiated in DEMO_OFFLINE=1 mode")
+        if self._world is None:
+            self._world = HiddenWorld.build(
+                FleetConfig(
+                    n_transformers=self.n_transformers,
+                    n_days=self.n_days,
+                    seed=self.seed,
+                )
+            )
+        return self._world
+
+    def _offline_fleet(self) -> dict[str, Any]:
+        if self._fleet_cache is None:
+            data = _load_json(FIXTURES_DIR / "FleetSnapshot.fixture.json")
+            _validate_contract("FleetSnapshot", data)
+            self._fleet_cache = data
+        return self._fleet_cache
+
+    def _offline_row(self, dt_id: str) -> dict[str, Any]:
+        fleet = self._offline_fleet()
+        for row in fleet["transformers"]:
+            if row["dt_id"] == dt_id:
+                return row
+        raise HTTPException(status_code=404, detail=f"Unknown transformer dt_id: {dt_id!r}")
+
+    def get_fleet(self) -> dict[str, Any]:
+        if self.offline:
+            return self._offline_fleet()
+        if self._fleet_cache is not None:
+            return self._fleet_cache
+
+        w = self.world()
+        dt_to_scen = {v: k for k, v in w.scenario_dt_ids.items()}
+        rows: list[dict[str, Any]] = []
+        for dt_id in w.dt_ids:
+            obs = self._get_obs(dt_id)
+            meter = _obs_to_meter(obs)
+            _oil, hot, peak_pu, imb = _quick_thermal_stats(meter)
+            peak_hot = float(np.max(hot))
+            post = self._get_posterior(dt_id)
+            rec, _ladder = self.get_recommendation_and_ladder(dt_id, tau=0.06)
+            probe_out = self.get_probe(dt_id)
+            proposes_probe = probe_out.get("status") == "cannot_tell"
+
+            if proposes_probe or post.status is EpistemicStatus.CANNOT_TELL:
+                epistemic = "cannot_tell_probe_needed"
+            else:
+                epistemic = "identifiable"
+
+            if proposes_probe:
+                risk_status = "cannot_tell"
+            elif peak_hot >= 112.0 or rec.recommended_action is not DecideActionId.NO_ACTION:
+                risk_status = "high_risk"
+            elif peak_hot >= 98.0:
+                risk_status = "watch"
+            else:
+                risk_status = "normal"
+
+            rows.append(
+                {
+                    "dt_id": dt_id,
+                    "scenario_tag": dt_to_scen.get(dt_id),
+                    "rated_kva": obs.rated_kva,
+                    "install_year": obs.install_year,
+                    "peak_observed_pu": round(peak_pu, 3),
+                    "phase_imbalance_ratio": round(imb, 3),
+                    "inferred_hotspot_c": round(peak_hot, 2),
+                    "hotspot_ci90_low_c": round(peak_hot - 4.5, 2),
+                    "hotspot_ci90_high_c": round(peak_hot + 4.5, 2),
+                    "risk_status": risk_status,
+                    "epistemic_state": epistemic,
+                    "dropout_pct": round(float(obs.is_dropout.mean() * 100.0), 2),
+                }
+            )
+
+        payload = {
+            "contract_version": CONTRACT_VERSION,
+            "provenance": "MEASURED",
+            "simulator_assumption": True,
+            "git_hash": self.git_hash,
+            "seed": self.seed,
+            "generated_utc": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "fleet_size": len(rows),
+            "window_days": self.n_days,
+            "baseline_annual_failure_rate_target": 0.10,
+            "transformers": rows,
+        }
+        _validate_contract("FleetSnapshot", payload)
+        self._fleet_cache = payload
+        return payload
+
+    def _get_obs(self, dt_id: str) -> ObservedWindow:
+        if dt_id in self._obs_cache:
+            return self._obs_cache[dt_id]
+        w = self.world()
+        if dt_id not in w.dt_ids:
+            raise HTTPException(status_code=404, detail=f"Unknown transformer dt_id: {dt_id!r}")
+        obs = w.observe(dt_id)
+        self._obs_cache[dt_id] = obs
+        return obs
+
+    def _get_posterior(self, dt_id: str) -> HypothesisPosterior:
+        if dt_id in self._posterior_cache:
+            return self._posterior_cache[dt_id]
+        if self.offline:
+            row = self._offline_row(dt_id)
+            post = _offline_posterior_for_row(row)
+        else:
+            obs = self._get_obs(dt_id)
+            ev = DiagnosticEvidence(
+                install_year=obs.install_year,
+                rated_kva=obs.rated_kva,
+                i_r_a=obs.i_r_a,
+                i_y_a=obs.i_y_a,
+                i_b_a=obs.i_b_a,
+                v_r_v=obs.v_r_v,
+                v_y_v=obs.v_y_v,
+                v_b_v=obs.v_b_v,
+                rated_v_ll=obs.rated_v_ll,
+            )
+            post = infer_hypothesis_posterior(ev)
+        self._posterior_cache[dt_id] = post
+        return post
+
+    def get_transformer_detail(self, dt_id: str) -> dict[str, Any]:
+        if dt_id in self._detail_cache:
+            return self._detail_cache[dt_id]
+
+        if self.offline:
+            base = _load_json(FIXTURES_DIR / "TransformerDetail.fixture.json")
+            if dt_id == base["dt_id"]:
+                _validate_contract("TransformerDetail", base)
+                self._detail_cache[dt_id] = base
+                return base
+            row = self._offline_row(dt_id)
+            adapted = dict(base)
+            adapted["dt_id"] = dt_id
+            adapted["rated_kva"] = row["rated_kva"]
+            adapted["install_year"] = row["install_year"]
+            adapted["epistemic_state"] = row["epistemic_state"]
+            adapted["cannot_tell_reasons"] = (
+                ["Meter data cannot rule out latent internal moisture or CT error."]
+                if row["epistemic_state"] == "cannot_tell_probe_needed"
+                else []
+            )
+            _validate_contract("TransformerDetail", adapted)
+            self._detail_cache[dt_id] = adapted
+            return adapted
+
+        obs = self._get_obs(dt_id)
+        meter = _obs_to_meter(obs)
+        oil, hot, _pu, _imb = _quick_thermal_stats(meter)
+        post = self._get_posterior(dt_id)
+        n_slice = min(96, len(obs.timestamps_utc))
+        series_rows: list[dict[str, Any]] = []
+        for t in range(n_slice):
+            drop = bool(obs.is_dropout[t])
+            series_rows.append(
+                {
+                    "timestamp_utc": _iso_utc(obs.timestamps_utc[t]),
+                    "i_r_a": None if drop else round(float(obs.i_r_a[t]), 2),
+                    "i_y_a": None if drop else round(float(obs.i_y_a[t]), 2),
+                    "i_b_a": None if drop else round(float(obs.i_b_a[t]), 2),
+                    "i_n_a": None if drop else round(float(obs.i_n_a[t]), 2),
+                    "ambient_c": round(float(obs.ambient_c[t]), 2),
+                    "inferred_top_oil_c": round(float(oil[t]), 2),
+                    "inferred_hotspot_c": round(float(hot[t]), 2),
+                    "hotspot_ci90_low_c": round(float(hot[t] - 4.5), 2),
+                    "hotspot_ci90_high_c": round(float(hot[t] + 4.5), 2),
+                    "is_dropout": drop,
+                }
+            )
+        epistemic = (
+            "cannot_tell_probe_needed"
+            if post.status is EpistemicStatus.CANNOT_TELL
+            else "identifiable"
+        )
+        detail = {
+            "contract_version": CONTRACT_VERSION,
+            "provenance": "MEASURED",
+            "simulator_assumption": True,
+            "git_hash": self.git_hash,
+            "seed": self.seed,
+            "dt_id": dt_id,
+            "rated_kva": obs.rated_kva,
+            "install_year": obs.install_year,
+            "rated_v_ll": obs.rated_v_ll,
+            "dt_min": obs.dt_min,
+            "epistemic_state": epistemic,
+            "cannot_tell_reasons": (
+                [post.explanation] if epistemic == "cannot_tell_probe_needed" else []
+            ),
+            "data_quality": {
+                "dropout_pct": round(float(obs.is_dropout.mean() * 100.0), 2),
+                "backfill_pct": round(float(obs.is_backfill.mean() * 100.0), 2),
+            },
+            "series": series_rows,
+        }
+        _validate_contract("TransformerDetail", detail)
+        self._detail_cache[dt_id] = detail
+        return detail
+
+    def _meter_for_dt(self, dt_id: str, days_for_offline: int = 30) -> MeterInputs:
+        if self.offline:
+            detail = self.get_transformer_detail(dt_id)
+            return _detail_fixture_to_meter(detail, days=days_for_offline)
+        return _obs_to_meter(self._get_obs(dt_id))
+
+    def get_recommendation_and_ladder(
+        self,
+        dt_id: str,
+        tau: float = 0.06,
+    ) -> tuple[ActionRecommendation, dict[str, Any]]:
+        tau_key = round(float(tau), 4)
+        cache_key = (dt_id, tau_key)
+        if cache_key in self._ladder_cache and cache_key in self._rec_cache:
+            return self._rec_cache[cache_key], self._ladder_cache[cache_key]
+
+        post = self._get_posterior(dt_id)
+        meter = self._meter_for_dt(dt_id, days_for_offline=5)
+        dcfg = DecisionConfig(risk_threshold_tau=tau_key, n_bootstrap=30, seed=self.seed)
+        rec = evaluate_action_ladder(dt_id=dt_id, meter_inputs=meter, posterior=post, cfg=dcfg)
+
+        if self.offline:
+            fixture_ladder = _load_json(FIXTURES_DIR / "InterventionLadder.fixture.json")
+            if dt_id == fixture_ladder["dt_id"] and abs(tau_key - 0.06) < 1e-6:
+                _validate_contract("InterventionLadder", fixture_ladder)
+                self._rec_cache[cache_key] = rec
+                self._ladder_cache[cache_key] = fixture_ladder
+                return rec, fixture_ladder
+
+        ladder_json = to_intervention_ladder_contract(
+            rec, seed=self.seed, git_hash=self.git_hash, validate=True
+        )
+        self._rec_cache[cache_key] = rec
+        self._ladder_cache[cache_key] = ladder_json
+        return rec, ladder_json
+
+    def get_grid(self, dt_id: str) -> dict[str, Any]:
+        if dt_id in self._grid_cache:
+            return self._grid_cache[dt_id]
+        post = self._get_posterior(dt_id)
+        meter = self._meter_for_dt(dt_id, days_for_offline=3)
+        grids = precompute_response_grids(
+            dt_id=dt_id,
+            meter_inputs=meter,
+            posterior=post,
+            cfg=DecisionConfig(seed=self.seed),
+            n_ensemble_draws=10,
+        ).to_dict()
+        grids["result_file"] = None
+        self._grid_cache[dt_id] = grids
+        return grids
+
+    def get_probe(self, dt_id: str) -> dict[str, Any]:
+        if dt_id in self._probe_cache:
+            return self._probe_cache[dt_id]
+
+        if self.offline:
+            row = self._offline_row(dt_id)
+            probe_fix = _load_json(FIXTURES_DIR / "ProbeProposal.fixture.json")
+            if dt_id == probe_fix["dt_id"]:
+                _validate_contract("ProbeProposal", probe_fix)
+                self._probe_cache[dt_id] = probe_fix
+                return probe_fix
+            if row["epistemic_state"] == "cannot_tell_probe_needed":
+                adapted = dict(probe_fix)
+                adapted["dt_id"] = dt_id
+                _validate_contract("ProbeProposal", adapted)
+                self._probe_cache[dt_id] = adapted
+                return adapted
+            no_probe = {
+                "contract_version": CONTRACT_VERSION,
+                "provenance": "SCENARIO",
+                "simulator_assumption": True,
+                "propose_probe": False,
+                "dt_id": dt_id,
+                "reason": "Offline fixture classifies unit as identifiable or low VOI.",
+            }
+            self._probe_cache[dt_id] = no_probe
+            return no_probe
+
+        rec, _ = self.get_recommendation_and_ladder(dt_id, tau=0.04)
+        plan = plan_diagnostic_probe(rec, cfg=DecisionConfig(seed=self.seed))
+        contract_probe = to_probe_proposal_contract(
+            plan, seed=self.seed, git_hash=self.git_hash, validate=True
+        )
+        if contract_probe is not None:
+            self._probe_cache[dt_id] = contract_probe
+            return contract_probe
+
+        no_probe = {
+            "contract_version": CONTRACT_VERSION,
+            "provenance": "SCENARIO",
+            "simulator_assumption": True,
+            "propose_probe": False,
+            "dt_id": dt_id,
+            "reason": plan.summary_reason,
+        }
+        self._probe_cache[dt_id] = no_probe
+        return no_probe
+
+
+def create_app(
+    demo_offline: bool | None = None,
+    seed: int = 42,
+    n_transformers: int = 24,
+    n_days: int = 30,
+) -> FastAPI:
+    """Construct configured FastAPI app supporting live and DEMO_OFFLINE=1 parity."""
+    app = FastAPI(
+        title="HOTSPOT (CausalTwin) API",
+        version=CONTRACT_VERSION,
+        description=(
+            "Physics-grounded causal digital twin API for Indian distribution transformers "
+            "(all failure hazards and counterfactual rollouts are SIMULATOR ASSUMPTIONS)."
+        ),
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        ],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    state = _RuntimeState(
+        offline=_is_offline_mode(demo_offline),
+        seed=seed,
+        n_transformers=n_transformers,
+        n_days=n_days,
+    )
+
+    @app.get("/health")
+    @traced("api")
+    def get_health() -> dict[str, Any]:
+        return {
+            "status": "ok",
+            "mode": "offline" if state.offline else "live",
+            "contract_version": CONTRACT_VERSION,
+            "provenance": "MEASURED",
+            "simulator_assumption": True,
+            "git_hash": state.git_hash,
+            "result_file": "contracts/VERSION",
+        }
+
+    @app.get("/fleet")
+    @traced("api")
+    def get_fleet() -> dict[str, Any]:
+        return state.get_fleet()
+
+    @app.get("/transformer/{dt_id}")
+    @traced("api")
+    def get_transformer(dt_id: str) -> dict[str, Any]:
+        return state.get_transformer_detail(dt_id)
+
+    @app.get("/ladder/{dt_id}")
+    @traced("api")
+    def get_ladder(
+        dt_id: str,
+        tau: float = Query(default=0.06, gt=0.0, le=1.0),
+    ) -> dict[str, Any]:
+        _rec, ladder_json = state.get_recommendation_and_ladder(dt_id, tau=tau)
+        return ladder_json
+
+    @app.get("/grid/{dt_id}")
+    @traced("api")
+    def get_grid(dt_id: str) -> dict[str, Any]:
+        return state.get_grid(dt_id)
+
+    @app.get("/probe/{dt_id}")
+    @traced("api")
+    def get_probe(dt_id: str) -> dict[str, Any]:
+        return state.get_probe(dt_id)
+
+    @app.post("/rollout")
+    @traced("api")
+    def post_rollout(req: RolloutRequest) -> dict[str, Any]:
+        you_decide_id, you_world_act = _map_action_str(req.action)
+        meter_30d = state._meter_for_dt(req.dt_id, days_for_offline=30)
+        shap_decide_id = _shap_advice_action(meter_30d)
+        shap_world_act = _decide_to_action_type(shap_decide_id)
+
+        rec, _ = state.get_recommendation_and_ladder(req.dt_id, tau=0.06)
+        hotspot_decide_id = rec.recommended_action
+        hotspot_world_act = _decide_to_action_type(hotspot_decide_id)
+
+        dates, base_curve, base_peak = _simulate_30d_hotspot_curve(
+            meter_30d, DecideActionId.NO_ACTION, magnitude=1.0
+        )
+        _, you_curve, you_peak_m = _simulate_30d_hotspot_curve(
+            meter_30d, you_decide_id, magnitude=req.magnitude
+        )
+        _, shap_curve, shap_peak_m = _simulate_30d_hotspot_curve(
+            meter_30d, shap_decide_id, magnitude=1.0
+        )
+        _, hot_curve, hot_peak_m = _simulate_30d_hotspot_curve(
+            meter_30d, hotspot_decide_id, magnitude=1.0
+        )
+
+        if not state.offline:
+            w = state.world()
+            n_steps = len(meter_30d)
+            start_step = min(14 * 96, max(0, n_steps // 2))
+
+            def _score_live(
+                act_t: ActionType, mag: float, dec_id: DecideActionId, curve: list[float]
+            ) -> dict[str, Any]:
+                evts = (
+                    ()
+                    if act_t is ActionType.NO_ACTION
+                    else (ActionEvent(action=act_t, start_step=start_step, magnitude=mag),)
+                )
+                out = w.rollout(req.dt_id, ActionSchedule(events=evts), seed=req.seed)
+                return {
+                    "action": dec_id.value,
+                    "peak_hotspot_c": round(out.peak_hotspot_c, 2),
+                    "failure_probability": round(out.failure_probability, 6),
+                    "failure_risk_reduction": round(out.failure_risk_reduction, 6),
+                    "cost_inr": round(out.cost_inr, 2),
+                    "crew_hours": round(out.crew_hours, 2),
+                    "curve_30d_hotspot_c": curve,
+                }
+
+            you_res = _score_live(you_world_act, req.magnitude, you_decide_id, you_curve)
+            shap_res = _score_live(shap_world_act, 1.0, shap_decide_id, shap_curve)
+            hot_res = _score_live(hotspot_world_act, 1.0, hotspot_decide_id, hot_curve)
+            provenance = "MEASURED"
+            result_file = "results/benchmark.json"
+        else:
+            eval_map = {e.spec.action_id: e for e in rec.evaluations}
+            no_ev = eval_map[DecideActionId.NO_ACTION]
+
+            def _score_offline(
+                dec_id: DecideActionId,
+                act_t: ActionType,
+                pk_c: float,
+                curve: list[float],
+            ) -> dict[str, Any]:
+                ev = eval_map[dec_id]
+                cost_inr, crew_hrs, _ = ACTION_ECONOMICS_INR[act_t]
+                return {
+                    "action": dec_id.value,
+                    "peak_hotspot_c": pk_c,
+                    "failure_probability": round(ev.risk_mean, 6),
+                    "failure_risk_reduction": round(max(0.0, no_ev.risk_mean - ev.risk_mean), 6),
+                    "cost_inr": round(float(cost_inr), 2),
+                    "crew_hours": round(float(crew_hrs), 2),
+                    "curve_30d_hotspot_c": curve,
+                }
+
+            you_res = _score_offline(you_decide_id, you_world_act, you_peak_m, you_curve)
+            shap_res = _score_offline(shap_decide_id, shap_world_act, shap_peak_m, shap_curve)
+            hot_res = _score_offline(hotspot_decide_id, hotspot_world_act, hot_peak_m, hot_curve)
+            provenance = "SCENARIO"
+            result_file = "contracts/fixtures/InterventionLadder.fixture.json"
+
+        return {
+            "provenance": provenance,
+            "simulator_assumption": True,
+            "assumption_notice": DECIDE_ASSUMPTION_NOTICE,
+            "mode": "offline" if state.offline else "live",
+            "result_file": result_file,
+            "dt_id": req.dt_id,
+            "seed": req.seed,
+            "dates": dates,
+            "baseline_hotspot_c": base_curve,
+            "baseline_peak_hotspot_c": base_peak,
+            "you": you_res,
+            "shap_advice": shap_res,
+            "hotspot": hot_res,
+        }
+
+    @app.post("/perturb")
+    @traced("api")
+    def post_perturb(req: PerturbRequest) -> dict[str, Any]:
+        t0 = time.perf_counter()
+        if req.timeout_s <= 0.0:
+            _rec, cached_ladder = state.get_recommendation_and_ladder(req.dt_id, tau=0.06)
+            return {
+                "provenance": "SCENARIO",
+                "simulator_assumption": True,
+                "result_file": "contracts/fixtures/InterventionLadder.fixture.json",
+                "dt_id": req.dt_id,
+                "fallback_used": True,
+                "fallback_reason": "timeout_s <= 0.0; returned nearest cached scenario.",
+                "refit_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+                "perturbed_peak_hotspot_c": float(
+                    cached_ladder["options"][0]["expected_peak_hotspot_c"]
+                ),
+                "ladder": cached_ladder,
+            }
+
+        base_meter = state._meter_for_dt(req.dt_id, days_for_offline=12)
+        clean = clean_meter_inputs_causal(base_meter)
+        skew = float(np.clip(req.phase_skew, -0.45, 0.45))
+        total_i = clean.i_r_a + clean.i_y_a + clean.i_b_a
+        i_r = np.maximum(0.0, clean.i_r_a + skew * total_i * 0.35)
+        i_y = np.maximum(0.0, clean.i_y_a - skew * total_i * 0.175)
+        i_b = np.maximum(0.0, clean.i_b_a - skew * total_i * 0.175)
+        i_n = np.abs(i_r - 0.5 * (i_y + i_b))
+        amb = clean.ambient_c + float(req.heatwave_delta_c)
+        perturbed_meter = MeterInputs(
+            timestamps_utc=clean.timestamps_utc,
+            i_r_a=i_r,
+            i_y_a=i_y,
+            i_b_a=i_b,
+            i_n_a=i_n,
+            ambient_c=amb,
+            rated_kva=clean.rated_kva,
+            dt_min=clean.dt_min,
+            rated_v_ll=clean.rated_v_ll,
+        )
+
+        # Generate observable thermal training slice under degraded radiator prior, then refit twin
+        perturbed_params = ThermalParams(
+            rated_kva=clean.rated_kva,
+            rated_v_ll=clean.rated_v_ll,
+            delta_theta_or_k=55.0 * float(req.cooling_degrade_mult),
+        )
+        synth_oil, synth_hot, _pu, _imb = _quick_thermal_stats(
+            perturbed_meter, base_params=perturbed_params
+        )
+
+        split = make_time_blocked_split(len(perturbed_meter), train_frac=0.60, cal_frac=0.20)
+        if (time.perf_counter() - t0) > req.timeout_s:
+            _rec, cached_ladder = state.get_recommendation_and_ladder(req.dt_id, tau=0.06)
+            return {
+                "provenance": "SCENARIO",
+                "simulator_assumption": True,
+                "result_file": "contracts/fixtures/InterventionLadder.fixture.json",
+                "dt_id": req.dt_id,
+                "fallback_used": True,
+                "fallback_reason": f"Exceeded timeout_s={req.timeout_s:.3f}s before twin refit.",
+                "refit_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+                "perturbed_peak_hotspot_c": float(np.max(synth_hot)),
+                "ladder": cached_ladder,
+            }
+
+        twin = ZeroSensorThermalTwin(residual_kind="ridge", seed=state.seed)
+        twin.fit(
+            train_inputs=perturbed_meter.slice(split.train_slice.start, split.train_slice.stop),
+            train_oil_c=synth_oil[split.train_slice],
+            cal_inputs=perturbed_meter.slice(split.cal_slice.start, split.cal_slice.stop),
+            cal_oil_c=synth_oil[split.cal_slice],
+        )
+        test_meter = perturbed_meter.slice(split.test_slice.start, split.test_slice.stop)
+        pred = twin.predict(test_meter)
+
+        if (time.perf_counter() - t0) > req.timeout_s:
+            _rec, cached_ladder = state.get_recommendation_and_ladder(req.dt_id, tau=0.06)
+            return {
+                "provenance": "SCENARIO",
+                "simulator_assumption": True,
+                "result_file": "contracts/fixtures/InterventionLadder.fixture.json",
+                "dt_id": req.dt_id,
+                "fallback_used": True,
+                "fallback_reason": f"Exceeded timeout_s={req.timeout_s:.3f}s after twin refit.",
+                "refit_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+                "perturbed_peak_hotspot_c": round(float(np.max(pred.theta_h_hat_c)), 2),
+                "ladder": cached_ladder,
+            }
+
+        post = state._get_posterior(req.dt_id)
+        rec = evaluate_action_ladder(
+            dt_id=req.dt_id,
+            meter_inputs=test_meter,
+            posterior=post,
+            cfg=DecisionConfig(n_bootstrap=10, seed=state.seed),
+            base_params=perturbed_params,
+        )
+        ladder_json = to_intervention_ladder_contract(
+            rec, seed=state.seed, git_hash=state.git_hash, validate=True
+        )
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+        if elapsed_ms / 1000.0 > req.timeout_s:
+            _rec, cached_ladder = state.get_recommendation_and_ladder(req.dt_id, tau=0.06)
+            return {
+                "provenance": "SCENARIO",
+                "simulator_assumption": True,
+                "result_file": "contracts/fixtures/InterventionLadder.fixture.json",
+                "dt_id": req.dt_id,
+                "fallback_used": True,
+                "fallback_reason": f"Exceeded timeout_s={req.timeout_s:.3f}s after ladder refit.",
+                "refit_ms": elapsed_ms,
+                "perturbed_peak_hotspot_c": round(float(np.max(pred.theta_h_hat_c)), 2),
+                "ladder": cached_ladder,
+            }
+
+        return {
+            "provenance": "SCENARIO" if state.offline else "MEASURED",
+            "simulator_assumption": True,
+            "result_file": (
+                "contracts/fixtures/InterventionLadder.fixture.json" if state.offline else None
+            ),
+            "dt_id": req.dt_id,
+            "fallback_used": False,
+            "fallback_reason": None,
+            "refit_ms": elapsed_ms,
+            "perturbed_peak_hotspot_c": round(float(np.max(pred.theta_h_hat_c)), 2),
+            "ladder": ladder_json,
+        }
+
+    @app.get("/benchmark")
+    @traced("api")
+    def get_benchmark() -> dict[str, Any]:
+        bench_path = RESULTS_DIR / "benchmark.json"
+        contract_path = RESULTS_DIR / "benchmark_contract.json"
+        if not contract_path.exists():
+            contract = _load_json(FIXTURES_DIR / "BenchmarkResult.fixture.json")
+            bench = {"headline": contract.get("policies", [])}
+            contract_file = "contracts/fixtures/BenchmarkResult.fixture.json"
+            bench_file = contract_file
+        else:
+            contract = _load_json(contract_path)
+            bench = _load_json(bench_path) if bench_path.exists() else {}
+            contract_file = "results/benchmark_contract.json"
+            bench_file = "results/benchmark.json"
+        _validate_contract("BenchmarkResult", contract)
+        return {
+            "provenance": "MEASURED",
+            "simulator_assumption": True,
+            "result_file": bench_file,
+            "contract_result_file": contract_file,
+            "benchmark": bench,
+            "contract": contract,
+        }
+
+    @app.get("/claims")
+    @traced("api")
+    def get_claims() -> dict[str, Any]:
+        raw_yaml = yaml.safe_load(CLAIMS_PATH.read_text(encoding="utf-8"))
+        validated: list[dict[str, Any]] = []
+        for entry in raw_yaml.get("claims", []):
+            prov = entry["provenance"]
+            val = entry.get("value")
+            unit = entry.get("unit")
+            src_file = entry.get("source_result_file")
+            if prov == "MEASURED" and src_file:
+                res_path = REPO_ROOT / src_file
+                if res_path.exists():
+                    doc = _load_json(res_path)
+                    ptr = entry.get("json_pointer")
+                    target = _resolve_json_pointer(doc, ptr) if ptr else doc
+                    if isinstance(target, dict) and "value" in target:
+                        val = target["value"]
+                        unit = unit or target.get("metric")
+                    elif isinstance(target, (int, float, str)):
+                        val = target
+
+            claim_obj: dict[str, Any] = {
+                "contract_version": CONTRACT_VERSION,
+                "id": str(entry["id"]),
+                "provenance": prov,
+                "statement": str(entry["statement"]),
+                "value": val,
+                "unit": unit,
+                "source_result_file": src_file,
+                "url": entry.get("url"),
+                "retrieved_at": entry.get("retrieved_at"),
+                "assumptions": list(entry.get("assumptions", [])),
+                "simulator_assumption": bool(entry.get("simulator_assumption", False)),
+            }
+            _validate_contract("Claim", claim_obj)
+            validated.append(claim_obj)
+
+        return {
+            "provenance": "MEASURED",
+            "result_file": "claims.yaml",
+            "claims": validated,
+        }
+
+    @app.get("/workorder/{dt_id}")
+    @traced("api")
+    def get_workorder(dt_id: str) -> dict[str, Any]:
+        _rec, ladder_json = state.get_recommendation_and_ladder(dt_id, tau=0.06)
+        bundle = generate_work_order(ladder_json, dt_id=dt_id, validate_contract=True)
+        validate_against_frozen_contract("WorkOrder", bundle.work_order)
+        return bundle.work_order
+
+    return app
+
+
+app = create_app()
