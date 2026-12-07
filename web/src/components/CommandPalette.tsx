@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Command } from "cmdk";
 import { Search, X } from "lucide-react";
 import { heatColorForTemp } from "@/lib/heatColor";
+import { SCENARIO_LABELS } from "@/lib/labels";
 import { useAppStore } from "@/store/useAppStore";
 import type { FleetTransformer } from "@/types/api";
 
@@ -149,7 +150,9 @@ export function CommandPalette({ transformers }: CommandPaletteProps) {
                       />
                       <span className="mono-num truncate">{t.dt_id}</span>
                       {t.scenario_tag && (
-                        <span className="text-12 text-ink-tertiary truncate">{t.scenario_tag}</span>
+                        <span className="text-12 text-ink-tertiary truncate">
+                          {SCENARIO_LABELS[t.scenario_tag] ?? t.scenario_tag.replace(/_/g, " ")}
+                        </span>
                       )}
                     </div>
                     <span className="mono-num text-12 text-ink-secondary shrink-0">

@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { AlertCircle, GitBranch, HelpCircle, Lock, X } from "lucide-react";
 import { getCausalGraph } from "@/lib/api";
 import { HEAT_AMBER, SAFE_TEAL } from "@/lib/heatColor";
+import { EDGE_STATUS_LABELS, formatGraphNode } from "@/lib/labels";
 import { useAppStore } from "@/store/useAppStore";
 import type { EdgeStatus } from "@/types/api";
 
@@ -30,10 +31,10 @@ const STATUS_META: Record<
   EdgeStatus,
   { Icon: typeof Lock; chip: string; prov: string; color: string }
 > = {
-  PHYSICS_FIXED: { Icon: Lock, chip: "PHYSICS_FIXED", prov: "MEASURED", color: SAFE_TEAL },
-  DISCOVERED: { Icon: GitBranch, chip: "DISCOVERED", prov: "MEASURED", color: "#EDEDEF" },
-  UNVERIFIED_PRIOR: { Icon: AlertCircle, chip: "UNVERIFIED_PRIOR", prov: "SCENARIO", color: "#8B8B94" },
-  FLAGGED_LATENT: { Icon: HelpCircle, chip: "FLAGGED_LATENT", prov: "SCENARIO", color: HEAT_AMBER },
+  PHYSICS_FIXED: { Icon: Lock, chip: EDGE_STATUS_LABELS.PHYSICS_FIXED, prov: "MEASURED", color: SAFE_TEAL },
+  DISCOVERED: { Icon: GitBranch, chip: EDGE_STATUS_LABELS.DISCOVERED, prov: "MEASURED", color: "#EDEDEF" },
+  UNVERIFIED_PRIOR: { Icon: AlertCircle, chip: EDGE_STATUS_LABELS.UNVERIFIED_PRIOR, prov: "SCENARIO", color: "#8B8B94" },
+  FLAGGED_LATENT: { Icon: HelpCircle, chip: EDGE_STATUS_LABELS.FLAGGED_LATENT, prov: "SCENARIO", color: HEAT_AMBER },
 };
 
 export function CausalGraphDrawer({ isCannotTell, probePlayed }: CausalGraphDrawerProps) {
@@ -66,10 +67,15 @@ export function CausalGraphDrawer({ isCannotTell, probePlayed }: CausalGraphDraw
           <div className="px-5 py-4 hairline-b flex items-center justify-between">
             <div>
               <Dialog.Title className="text-15 font-medium text-ink-primary">
-                Residual causal graph
+                Why this happens
               </Dialog.Title>
               <div className="flex items-center gap-2 mt-1">
-                <span className="mono-num text-12 text-ink-secondary">{graph.method_used}</span>
+                <span
+                  className="text-12 text-ink-secondary"
+                  title={graph.method_used}
+                >
+                  Heat physics + data links
+                </span>
                 <span className="mono-num px-1.5 py-0.5 rounded-sm6 bg-bg2 hairline text-12 text-ink-primary">
                   {graph.provenance}
                 </span>
@@ -143,18 +149,19 @@ export function CausalGraphDrawer({ isCannotTell, probePlayed }: CausalGraphDraw
 
             {/* Edge-status legend & provenance chips */}
             <div className="space-y-2">
-              <div className="text-12 text-ink-tertiary">Edge provenance</div>
+              <div className="text-12 text-ink-tertiary">Evidence source</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {(Object.keys(STATUS_META) as EdgeStatus[]).map((st) => {
                   const { Icon, chip, prov, color } = STATUS_META[st];
                   return (
                     <div
                       key={st}
+                      title={st}
                       className="px-3 py-2 rounded-sm6 bg-bg0 hairline flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <Icon strokeWidth={1.5} className="w-3.5 h-3.5 shrink-0" style={{ color }} />
-                        <span className="mono-num text-12 text-ink-primary truncate">{chip}</span>
+                        <span className="text-12 text-ink-primary truncate">{chip}</span>
                       </div>
                       <span className="mono-num px-1.5 py-0.5 rounded-sm6 bg-bg2 hairline text-12 text-ink-secondary shrink-0">
                         {prov}
@@ -167,7 +174,7 @@ export function CausalGraphDrawer({ isCannotTell, probePlayed }: CausalGraphDraw
 
             {/* Active edge details */}
             <div className="space-y-2">
-              <div className="text-12 text-ink-tertiary">Retained edges</div>
+              <div className="text-12 text-ink-tertiary">Heat & load links</div>
               <div className="space-y-1.5">
                 {displayedEdges.map((edge, idx) => {
                   const meta = STATUS_META[edge.status];
@@ -175,12 +182,13 @@ export function CausalGraphDrawer({ isCannotTell, probePlayed }: CausalGraphDraw
                   return (
                     <div
                       key={`${edge.source}-${edge.target}-row-${idx}`}
+                      title={`${edge.source} -> ${edge.target}`}
                       className="px-3 py-2 rounded-sm6 bg-bg0 hairline flex items-center justify-between gap-2"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <Icon strokeWidth={1.5} className="w-3.5 h-3.5 shrink-0" style={{ color: meta.color }} />
-                        <span className="mono-num text-12 text-ink-primary break-all">
-                          {`${edge.source} → ${edge.target}`}
+                        <span className="text-12 text-ink-primary truncate">
+                          {`${formatGraphNode(edge.source)} → ${formatGraphNode(edge.target)}`}
                         </span>
                       </div>
                       <span className="mono-num text-12 text-ink-secondary shrink-0 whitespace-nowrap">

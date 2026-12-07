@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ErrorState, RouteSkeleton } from "@/components/RouteSkeleton";
 import { postRollout } from "@/lib/api";
 import { formatCurrencyInr, HEAT_AMBER, HEAT_VERMILION, SAFE_TEAL } from "@/lib/heatColor";
+import { ACTION_LABELS, formatActionLabel, SCENARIO_LABELS } from "@/lib/labels";
 import { useAppStore } from "@/store/useAppStore";
 import type { DataSourceMode, RolloutResponse } from "@/types/api";
 
@@ -13,17 +14,17 @@ interface DuelScreenProps {
 }
 
 const SCENARIO_PILLS: ReadonlyArray<{ dtId: string; label: string }> = [
-  { dtId: "DT-SCEN-SHAP", label: "SHAP Trap" },
-  { dtId: "DT-SCEN-BENIGN", label: "Benign Spike" },
-  { dtId: "DT-SCEN-COOLING", label: "Cooling Degraded" },
+  { dtId: "DT-SCEN-SHAP", label: SCENARIO_LABELS.shap_trap },
+  { dtId: "DT-SCEN-BENIGN", label: SCENARIO_LABELS.benign_spike },
+  { dtId: "DT-SCEN-COOLING", label: SCENARIO_LABELS.cooling_degraded },
 ];
 
 const USER_ACTIONS: ReadonlyArray<{ id: string; label: string }> = [
-  { id: "phase_rebalance", label: "Phase rebalance" },
-  { id: "load_transfer", label: "Load transfer" },
-  { id: "emergency_derate", label: "Peak derate" },
-  { id: "cooling_service", label: "Cooling service" },
-  { id: "no_action", label: "Do nothing" },
+  { id: "phase_rebalance", label: ACTION_LABELS.phase_rebalance },
+  { id: "load_transfer", label: ACTION_LABELS.load_transfer },
+  { id: "emergency_derate", label: ACTION_LABELS.emergency_derate },
+  { id: "cooling_service", label: ACTION_LABELS.cooling_service },
+  { id: "no_action", label: ACTION_LABELS.no_action },
 ];
 
 const DISCRETE_STEPS = [0, 0.25, 0.5, 0.75, 1.0];
@@ -207,7 +208,7 @@ export function DuelScreen({ onModeUpdate }: DuelScreenProps) {
     ctx.fillText(`HOTSPOT · THE DUEL (${rollout.dt_id})`, 48, 72);
     ctx.fillStyle = sub;
     ctx.font = "14px 'Geist Mono Variable', monospace";
-    ctx.fillText("MEASURED on simulator · 30-day counterfactual rollout", 48, 98);
+    ctx.fillText("Simulated 30-day comparison", 48, 98);
 
     const arms = [
       { title: "YOU", arm: rollout.you, accent: HEAT_AMBER, x: 48 },
@@ -226,7 +227,7 @@ export function DuelScreen({ onModeUpdate }: DuelScreenProps) {
 
       ctx.fillStyle = ink;
       ctx.font = "500 18px 'Geist Mono Variable', monospace";
-      ctx.fillText(item.arm.action, item.x + 20, 198);
+      ctx.fillText(formatActionLabel(item.arm.action), item.x + 20, 198);
       ctx.fillText(
         `Peak ${item.arm.peak_hotspot_c.toFixed(1)} C`,
         item.x + 20,
@@ -251,7 +252,7 @@ export function DuelScreen({ onModeUpdate }: DuelScreenProps) {
   };
 
   if (loading && !rollout) {
-    return <RouteSkeleton label="Running counterfactual rollout" />;
+    return <RouteSkeleton label="Simulating 30-day outcome" />;
   }
 
   if (errorMsg) {
@@ -264,7 +265,7 @@ export function DuelScreen({ onModeUpdate }: DuelScreenProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-20 font-medium text-ink-primary">The Duel</div>
-          <div className="text-12 text-ink-tertiary">Pick fix, then reveal rollout</div>
+          <div className="text-12 text-ink-tertiary">Pick a fix, then run preview</div>
         </div>
         <div className="flex items-center gap-2">
           <div className="h-8 px-3 rounded-sm6 bg-bg1 hairline inline-flex items-center gap-2 text-12">
@@ -498,7 +499,9 @@ export function DuelScreen({ onModeUpdate }: DuelScreenProps) {
                     M
                   </span>
                 </div>
-                <div className="mono-num text-12 text-ink-secondary">{card.arm.action}</div>
+                <div className="text-12 text-ink-secondary" title={card.arm.action}>
+                  {formatActionLabel(card.arm.action)}
+                </div>
                 <div className="flex items-baseline justify-between pt-2 hairline-t">
                   <div>
                     <div className="text-12 text-ink-tertiary">Risk avoided</div>

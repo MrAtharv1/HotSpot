@@ -6,8 +6,8 @@ const SHORTCUT_ITEMS: ReadonlyArray<{ keys: string; label: string }> = [
   { keys: "J / K", label: "Step crew queue" },
   { keys: "Enter", label: "Open selected unit" },
   { keys: "Shift (hold)", label: "Heat vision overlay" },
-  { keys: "Space", label: "Run separating probe" },
-  { keys: "R", label: "Reveal uncertainty / reset" },
+  { keys: "Space", label: "Run quick field test" },
+  { keys: "R", label: "Reveal uncertainty / replay" },
   { keys: "Cmd / Ctrl + K", label: "Command palette" },
   { keys: "?", label: "Toggle shortcuts" },
 ];

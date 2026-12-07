@@ -3,6 +3,7 @@ import { curveMonotoneX, line } from "d3-shape";
 import { RotateCcw } from "lucide-react";
 import { useMemo } from "react";
 import { formatCurrencyInr, HEAT_AMBER, HEAT_VERMILION, SAFE_TEAL } from "@/lib/heatColor";
+import { formatHypothesisPair, formatProbeLabel, UI_TERMS } from "@/lib/labels";
 import type { ProbeResult } from "@/types/api";
 
 interface NotSurePanelProps {
@@ -16,9 +17,7 @@ interface NotSurePanelProps {
 const DEFAULT_MOISTURE_PROBE_COST_INR = 2500;
 
 function getProbeButtonLabel(probeType: string): string {
-  if (probeType === "probe_oil_moisture") return "Run oil moisture probe";
-  if (probeType === "probe_ct_clamp") return "Run clamp CT check";
-  return "Run IR thermal scan";
+  return formatProbeLabel(probeType);
 }
 
 export function NotSurePanel({
@@ -76,18 +75,18 @@ export function NotSurePanel({
   const probeType = isProposal ? probe.proposed_probe : "probe_oil_moisture";
   const probeCostInr = isProposal ? probe.estimated_cost_inr : DEFAULT_MOISTURE_PROBE_COST_INR;
   const hypothesisLabel = isProposal
-    ? probe.competing_hypotheses[0]?.split(" ").slice(0, 3).join(" ")
-    : "Dry paper vs moisture";
+    ? formatHypothesisPair(probe.competing_hypotheses)
+    : "Normal paper vs water in oil";
 
   return (
     <div className="p-4 hairline-b space-y-3 bg-bg1">
       <div className="flex items-center justify-between">
         <div>
           <div className="text-15 font-medium text-ink-primary">
-            {probePlayed ? "Hypothesis resolved" : "Meter cannot separate"}
+            {probePlayed ? "Likely cause found" : "Not sure yet"}
           </div>
           <div className="text-12 text-ink-tertiary">
-            {probePlayed ? "Uncertainty halo collapsed" : "Overlapping risk curves"}
+            {probePlayed ? "Cause separated" : "Meter readings match multiple faults"}
           </div>
         </div>
         {probePlayed && (
@@ -147,13 +146,13 @@ export function NotSurePanel({
         </svg>
 
         <div className="mt-1.5 flex items-center justify-between text-12 text-ink-secondary">
-          <span>{hypothesisLabel}</span>
-          <span style={{ color: probePlayed ? HEAT_VERMILION : HEAT_AMBER }}>
+          <span className="truncate pr-2">{hypothesisLabel}</span>
+          <span className="shrink-0" style={{ color: probePlayed ? HEAT_VERMILION : HEAT_AMBER }}>
             {probePlayed
-              ? "Latent fault confirmed"
+              ? "Hidden fault found"
               : isProposal
-                ? "Press Space to test"
-                : "Low VOI · Space to test"}
+                ? "Space to test"
+                : `${UI_TERMS.worthTesting} · Space`}
           </span>
         </div>
       </div>

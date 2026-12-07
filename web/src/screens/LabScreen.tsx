@@ -13,6 +13,7 @@ import {
   heatColorForTemp,
   SAFE_TEAL,
 } from "@/lib/heatColor";
+import { UI_TERMS } from "@/lib/labels";
 import { useAppStore } from "@/store/useAppStore";
 import type {
   DataSourceMode,
@@ -35,9 +36,9 @@ const MODEL_CARD_ORDER: Array<{ key: string; label: string }> = [
 ];
 
 const IOT_TEXT = {
-  overallHeading: "Overall RMSE",
-  shiftHeading: "Hot shift RMSE",
-  conformalLabel: "Conformal band",
+  overallHeading: "Overall error (RMSE)",
+  shiftHeading: "Hot shift error",
+  conformalLabel: UI_TERMS.likelyTempRange,
   heldOutWindow: "Held-out test window",
 };
 
@@ -197,9 +198,9 @@ export function LabScreen({ onModeUpdate }: LabScreenProps) {
     <div className="max-w-[1040px] mx-auto p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="text-20 font-medium text-ink-primary">Judge Break-It Lab</div>
+          <div className="text-20 font-medium text-ink-primary">Break-It Lab</div>
           <div className="text-12 text-ink-tertiary">
-            {tab === "perturb" ? "Perturb physics and refit" : "Zero-sensor check on real Indian unit"}
+            {tab === "perturb" ? "Stress test weather, load & cooling" : "Zero-sensor check on real Indian unit"}
           </div>
         </div>
 
@@ -215,7 +216,7 @@ export function LabScreen({ onModeUpdate }: LabScreenProps) {
                   : "text-ink-secondary hover:text-ink-primary"
               }`}
             >
-              Perturb Simulator
+              {UI_TERMS.stressTest}
             </button>
             <button
               type="button"
@@ -452,7 +453,7 @@ export function LabScreen({ onModeUpdate }: LabScreenProps) {
                         </span>
                       </div>
                       <div className="flex items-center justify-between pt-1 hairline-t text-ink-secondary">
-                        <span>Shift cov</span>
+                        <span>Heatwave hit rate</span>
                         <span className="mono-num">
                           {sh ? `${(sh.coverage * 100).toFixed(1)}%` : "—"}
                         </span>
@@ -475,7 +476,7 @@ export function LabScreen({ onModeUpdate }: LabScreenProps) {
                       className="px-2 py-0.5 rounded-sm6 bg-bg2 hairline"
                       style={{ color: revealSensor ? SAFE_TEAL : HEAT_AMBER }}
                     >
-                      {revealSensor ? "Real OTI revealed" : "Oil sensor masked"}
+                      {revealSensor ? "Actual oil sensor shown" : "Oil sensor hidden"}
                     </span>
                   </div>
 
@@ -505,7 +506,7 @@ export function LabScreen({ onModeUpdate }: LabScreenProps) {
                         <Eye strokeWidth={1.5} className="w-3.5 h-3.5 text-heat-amber" />
                       )}
                       <span>
-                        {revealSensor ? "Mask real oil sensor" : "Reveal real oil sensor"}
+                        {revealSensor ? "Hide oil sensor" : "Show actual oil sensor"}
                       </span>
                     </button>
                   </div>
@@ -589,7 +590,7 @@ export function LabScreen({ onModeUpdate }: LabScreenProps) {
                       <>
                         <span className="inline-flex items-center gap-1.5" style={{ color: SAFE_TEAL }}>
                           <span className="w-3 h-0.5 inline-block" style={{ backgroundColor: SAFE_TEAL }} />
-                          <span>Masked real OTI</span>
+                          <span>Actual oil sensor</span>
                         </span>
                         <span className="inline-flex items-center gap-1.5" style={{ color: HEAT_VERMILION }}>
                           <span className="w-3 h-0.5 inline-block" style={{ backgroundColor: HEAT_VERMILION }} />
@@ -598,7 +599,7 @@ export function LabScreen({ onModeUpdate }: LabScreenProps) {
                       </>
                     )}
                   </div>
-                  <span>Press R to toggle masked OTI reveal</span>
+                  <span>Press R to show or hide actual oil sensor</span>
                 </div>
               </div>
             ) : (

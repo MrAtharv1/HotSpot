@@ -5,6 +5,12 @@ import { Claim } from "@/components/Claim";
 import { ErrorState, RouteSkeleton } from "@/components/RouteSkeleton";
 import { getBenchmark } from "@/lib/api";
 import { HEAT_AMBER, HEAT_VERMILION, SAFE_TEAL } from "@/lib/heatColor";
+import {
+  formatLossMetric,
+  formatLossScope,
+  formatPolicyLabel,
+  POLICY_LABELS,
+} from "@/lib/labels";
 import type { BenchmarkResponse, DataSourceMode } from "@/types/api";
 
 interface ProofScreenProps {
@@ -21,15 +27,6 @@ const POLICY_ORDER = [
   "P0_do_nothing",
   "P5_oracle",
 ];
-
-const POLICY_LABELS: Record<string, string> = {
-  P4_causaltwin: "P4 Hotspot",
-  P1_threshold_80pct: "P1 Threshold",
-  P3_unconstrained_l1_cf: "P3 L1 CF",
-  P2_lgbm_treeshap: "P2 TreeSHAP",
-  P0_do_nothing: "P0 Do nothing",
-  P5_oracle: "P5 Oracle",
-};
 
 function ProvenanceBadge({
   chip,
@@ -126,7 +123,7 @@ export function ProofScreen({ onModeUpdate }: ProofScreenProps) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="text-20 font-medium text-ink-primary">Benchmark proof</div>
-          <div className="text-12 text-ink-tertiary">Paired bootstrap intervals</div>
+          <div className="text-12 text-ink-tertiary">{`${nSeeds}-trial safety & cost comparison`}</div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ProvenanceBadge chip="M" detail={sourceDetail} />
@@ -282,9 +279,15 @@ export function ProofScreen({ onModeUpdate }: ProofScreenProps) {
               <tbody>
                 {losses.map((row, idx) => (
                   <tr key={`${row.scope}-${row.metric}-${idx}`} className="hairline-b text-12">
-                    <td className="py-2.5 px-3 sm:px-4 mono-num text-ink-secondary">{row.scope}</td>
-                    <td className="py-2.5 px-3 sm:px-4 mono-num text-ink-primary">{row.metric}</td>
-                    <td className="py-2.5 px-3 sm:px-4 mono-num text-heat-amber">{row.winner_policy}</td>
+                    <td className="py-2.5 px-3 sm:px-4 text-ink-secondary" title={row.scope}>
+                      {formatLossScope(row.scope)}
+                    </td>
+                    <td className="py-2.5 px-3 sm:px-4 text-ink-primary" title={row.metric}>
+                      {formatLossMetric(row.metric)}
+                    </td>
+                    <td className="py-2.5 px-3 sm:px-4 text-heat-amber" title={row.winner_policy}>
+                      {formatPolicyLabel(row.winner_policy)}
+                    </td>
                     <td className="py-2.5 px-3 sm:px-4 mono-num text-right text-ink-primary">
                       {row.winner_value.toFixed(4)}
                     </td>

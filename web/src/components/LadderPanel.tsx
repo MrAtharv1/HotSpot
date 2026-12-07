@@ -5,6 +5,7 @@ import { useEffect, useMemo } from "react";
 import { Claim } from "@/components/Claim";
 import { rerankLadderForTau } from "@/lib/api";
 import { formatCurrencyInr, heatColorForRisk } from "@/lib/heatColor";
+import { formatActionLabel, formatRationalePlain, UI_TERMS } from "@/lib/labels";
 import { useAppStore } from "@/store/useAppStore";
 import type { InterventionLadder, LadderOption, TariffPresetId } from "@/types/api";
 
@@ -138,8 +139,8 @@ export function LadderPanel({
     <div className="p-4 space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-15 font-medium text-ink-primary">The ladder</div>
-          <div className="text-12 text-ink-tertiary">Cheapest reversible action</div>
+          <div className="text-15 font-medium text-ink-primary">Action plan</div>
+          <div className="text-12 text-ink-tertiary">Cheapest safe fix first</div>
         </div>
         <button
           type="button"
@@ -147,7 +148,7 @@ export function LadderPanel({
           className="h-7 px-2.5 rounded-sm6 bg-bg2 hairline flex items-center gap-1.5 text-12 text-ink-primary hover:border-ink-secondary transition-colors whitespace-nowrap shrink-0"
         >
           <Network strokeWidth={1.5} className="w-3.5 h-3.5 shrink-0" />
-          <span>Causal graph</span>
+          <span>Why this happens</span>
         </button>
       </div>
 
@@ -246,10 +247,10 @@ export function LadderPanel({
         })}
       </div>
 
-      {/* Threshold Dial (tau) */}
-      <div className="rounded-sm6 bg-bg0 hairline p-3 space-y-2">
+      {/* Safety Limit Dial */}
+      <div className="rounded-sm6 bg-bg0 hairline p-3 space-y-2" title="Decision risk threshold (tau)">
         <div className="flex items-center justify-between text-12">
-          <span className="text-ink-secondary">Risk threshold tau</span>
+          <span className="text-ink-secondary">{UI_TERMS.safetyLimit}</span>
           <span className="mono-num text-ink-primary">{`${(selectedTau * 100).toFixed(1)}%`}</span>
         </div>
         <Slider.Root
@@ -259,7 +260,7 @@ export function LadderPanel({
           value={[selectedTau]}
           onValueChange={(vals) => setSelectedTau(vals[0] ?? 0.06)}
           className="relative flex items-center select-none touch-none w-full h-5"
-          aria-label="Risk threshold tau"
+          aria-label={UI_TERMS.safetyLimit}
         >
           <Slider.Track className="bg-bg2 hairline relative grow rounded-full h-1.5">
             <Slider.Range className="absolute bg-ink-secondary rounded-full h-full" />
@@ -272,12 +273,19 @@ export function LadderPanel({
       {activeOption && (
         <div className="rounded-sm6 bg-bg0 hairline p-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="mono-num text-12 text-ink-primary">{activeOption.action}</span>
+            <span className="text-13 font-medium text-ink-primary" title={activeOption.action}>
+              {formatActionLabel(activeOption.action, {
+                costInr: activeOption.cost_inr,
+                rationale: activeOption.rationale,
+              })}
+            </span>
             <span className="mono-num px-1.5 py-0.5 rounded-sm6 bg-bg2 hairline text-12 text-ink-secondary">
               {`SC · ${activeOption.crew_hours.toFixed(1)}h`}
             </span>
           </div>
-          <div className="text-12 text-ink-secondary">{activeOption.rationale}</div>
+          <div className="text-12 text-ink-secondary">
+            {formatRationalePlain(activeOption.rationale)}
+          </div>
           <div className="pt-2 hairline-t flex items-center justify-between text-12">
             <span className="text-ink-tertiary">Fleet efficiency claim</span>
             <Claim id="bench_p4_per_lakh_inr" decimals={3} />

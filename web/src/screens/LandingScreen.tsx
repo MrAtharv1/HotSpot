@@ -181,9 +181,9 @@ export function LandingScreen() {
             </div>
             <div className="md:col-span-7 space-y-2">
               <div className="text-20 font-medium text-ink-primary">We know when we do not know</div>
-              <div className="text-13 text-ink-secondary">Abstain on wet paper; order a probe.</div>
+              <div className="text-13 text-ink-secondary">When meters cannot tell wet paper apart, propose a quick field test.</div>
               <div className="pt-1 flex items-center gap-2 text-12 text-ink-secondary">
-                <Claim id="causal_moisture_abstention" decimals={2} suffix=" post-probe p" />
+                <Claim id="causal_moisture_abstention" decimals={2} suffix=" post-test confidence" />
                 <span className="mono-num px-1.5 py-0.5 rounded-sm6 bg-bg2 hairline">M</span>
               </div>
             </div>

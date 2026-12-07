@@ -322,7 +322,7 @@ export function TonightScreen({ fleet }: TonightScreenProps) {
               </span>
             </div>
             <div className="mono-num text-ink-secondary">
-              {`CI ${hoverInfo.row.hotspot_ci90_low_c.toFixed(0)}–${hoverInfo.row.hotspot_ci90_high_c.toFixed(0)} °C`}
+              {`Range ${hoverInfo.row.hotspot_ci90_low_c.toFixed(0)}–${hoverInfo.row.hotspot_ci90_high_c.toFixed(0)} °C`}
             </div>
           </div>
         )}
@@ -402,7 +402,7 @@ export function TonightScreen({ fleet }: TonightScreenProps) {
                   <div className="mt-1 flex items-center justify-between gap-2 text-12 text-ink-secondary">
                     <span className="truncate">
                       {isCannotTell
-                        ? "Cannot tell · probe"
+                        ? "Not sure yet · needs test"
                         : item.row.phase_imbalance_ratio >= 1.25
                           ? "Phase skew"
                           : "Thermal load"}

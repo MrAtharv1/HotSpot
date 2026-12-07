@@ -4,6 +4,7 @@ import { ArrowLeft, GripHorizontal } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { PhoneWorkOrderDialog } from "@/components/PhoneWorkOrderDialog";
 import { heatColorForRisk, heatColorForTemp, formatCurrencyInr } from "@/lib/heatColor";
+import { formatEpistemicLabel, UI_TERMS } from "@/lib/labels";
 import { useAppStore } from "@/store/useAppStore";
 import type {
   InterventionLadder,
@@ -292,6 +293,7 @@ export function XRayView({ detail, grids, ladder, probePlayed }: XRayViewProps) 
               </span>
               <span
                 className="px-2 py-0.5 rounded-sm6 bg-bg1 hairline text-12 whitespace-nowrap"
+                title={detail.epistemic_state}
                 style={{
                   color:
                     detail.epistemic_state === "cannot_tell_probe_needed" && !probePlayed
@@ -300,8 +302,8 @@ export function XRayView({ detail, grids, ladder, probePlayed }: XRayViewProps) 
                 }}
               >
                 {detail.epistemic_state === "cannot_tell_probe_needed" && !probePlayed
-                  ? "cannot tell"
-                  : "identified"}
+                  ? formatEpistemicLabel("cannot_tell")
+                  : formatEpistemicLabel("identified")}
               </span>
             </div>
           </div>
@@ -314,8 +316,8 @@ export function XRayView({ detail, grids, ladder, probePlayed }: XRayViewProps) 
               {`${livePeakC.toFixed(1)} °C`}
             </div>
           </div>
-          <div className="text-right pl-4 hairline-l">
-            <div className="text-12 text-ink-tertiary">Failure risk UCB</div>
+          <div className="text-right pl-4 hairline-l" title="90% upper confidence bound (risk_ucb90)">
+            <div className="text-12 text-ink-tertiary">{UI_TERMS.worstCaseRisk}</div>
             <div className="mono-num text-20 font-medium" style={{ color: liveRiskColor }}>
               {`${(baseRisk * 100).toFixed(2)}%`}
             </div>
@@ -596,7 +598,7 @@ export function XRayView({ detail, grids, ladder, probePlayed }: XRayViewProps) 
       <div className="rounded-lg10 bg-bg1 hairline p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div className="flex items-center gap-2.5">
-            <span className="text-13 font-medium text-ink-primary whitespace-nowrap">Hot-spot trajectory</span>
+            <span className="text-13 font-medium text-ink-primary whitespace-nowrap">Internal temp history</span>
             <span className="mono-num text-12 text-ink-tertiary whitespace-nowrap">{`${totalWindowHours}h window`}</span>
           </div>
           <div className="mono-num flex flex-wrap items-center gap-3 text-12 whitespace-nowrap">
@@ -604,8 +606,8 @@ export function XRayView({ detail, grids, ladder, probePlayed }: XRayViewProps) 
             <span style={{ color: liveHotColor }}>
               {`${(activePoint?.mean ?? 0).toFixed(1)} °C`}
             </span>
-            <span className="text-ink-secondary">
-              {`CI ${(activePoint?.lo ?? 0).toFixed(0)}–${(activePoint?.hi ?? 0).toFixed(0)}`}
+            <span className="text-ink-secondary" title="90% conformal interval (CI90)">
+              {`${UI_TERMS.likelyTempRange} ${(activePoint?.lo ?? 0).toFixed(0)}–${(activePoint?.hi ?? 0).toFixed(0)}`}
             </span>
           </div>
         </div>
