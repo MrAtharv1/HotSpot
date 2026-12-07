@@ -1,7 +1,7 @@
 import * as Slider from "@radix-ui/react-slider";
 import { Network, X } from "lucide-react";
 import { motion } from "motion/react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Claim } from "@/components/Claim";
 import { rerankLadderForTau } from "@/lib/api";
 import { formatCurrencyInr, heatColorForRisk } from "@/lib/heatColor";
@@ -32,22 +32,34 @@ function mapOptionsToFourRungs(
   const { options, qualifyingActions, recommended } = rerankLadderForTau(ladder, tau, {
     probePlayed,
   });
-  const byAction = new Map<string, LadderOption>();
-  for (const o of options) byAction.set(o.action, o);
 
-  const remoteOpt = byAction.get("emergency_derate") ?? byAction.get("load_transfer") ?? null;
-  const rebalanceOpt = byAction.get("phase_rebalance") ?? null;
-  const treatOpt =
-    byAction.get("probe_oil_moisture") ??
-    byAction.get("cooling_service") ??
-    byAction.get("probe_ct_clamp") ??
-    byAction.get("probe_ir_thermography") ??
-    byAction.get("load_transfer") ??
+  const remoteOpt =
+    options.find((o) => o.action === "emergency_derate") ??
+    options.find((o) => o.action === "load_transfer") ??
     null;
+  const rebalanceOpt = options.find((o) => o.action === "phase_rebalance") ?? null;
+
+  const nonSwapTreat = options
+    .filter((o) => o.action === "cooling_service" && o.cost_inr < 100000)
+    .sort((a, b) => a.cost_inr - b.cost_inr)[0];
+  const probeOpt = options.find((o) => o.action.startsWith("probe_")) ?? null;
+  const treatOpt =
+    (isCannotTell && !probePlayed ? probeOpt : null) ??
+    nonSwapTreat ??
+    probeOpt ??
+    options.find((o) => o.action === "load_transfer" && o !== remoteOpt) ??
+    null;
+
+  const swapCandidates = options
+    .filter((o) => o.action === "cooling_service" && o.cost_inr >= 100000)
+    .sort((a, b) => b.cost_inr - a.cost_inr);
   const replaceOpt =
-    byAction.get("cooling_service") !== treatOpt
-      ? byAction.get("cooling_service") ?? byAction.get("no_action") ?? null
-      : byAction.get("no_action") ?? null;
+    swapCandidates[0] ??
+    options
+      .filter((o) => o !== remoteOpt && o !== rebalanceOpt && o !== treatOpt && o.cost_inr > 0)
+      .sort((a, b) => b.cost_inr - a.cost_inr)[0] ??
+    options.find((o) => o.action === "no_action") ??
+    null;
 
   const slots: Array<{ rungKey: string; title: string; option: LadderOption | null }> = [
     { rungKey: "remote", title: "Remote", option: remoteOpt },
@@ -61,15 +73,20 @@ function mapOptionsToFourRungs(
     isCannotTell && !probePlayed
       ? (treatOpt?.action ?? recommended)
       : isCannotTell && probePlayed
-        ? (byAction.get("cooling_service")?.action ?? byAction.get("phase_rebalance")?.action ?? recommended)
+        ? (nonSwapTreat?.action ?? rebalanceOpt?.action ?? recommended)
         : recommended;
 
   return slots.map((slot) => {
     const opt = slot.option;
-    const blockedUnprobed =
-      isCannotTell && !probePlayed && slot.rungKey !== "treat" && opt?.action !== recAction;
+    const blockedUnprobed = isCannotTell && !probePlayed && slot.rungKey !== "treat";
     const qualifying = Boolean(opt && qualifyingActions.has(opt.action) && !blockedUnprobed);
-    const isRecommended = Boolean(opt && opt.action === recAction && qualifying);
+    const isRecommended = Boolean(
+      qualifying &&
+        opt &&
+        (isCannotTell
+          ? slot.rungKey === "treat"
+          : opt === options.find((o) => o.action === recAction && o.cost_inr === opt.cost_inr)),
+    );
     return {
       ...slot,
       qualifying,
@@ -89,11 +106,20 @@ export function LadderPanel({
   const selectedRungIndex = useAppStore((s) => s.selectedRungIndex);
   const setSelectedRungIndex = useAppStore((s) => s.setSelectedRungIndex);
   const setCausalDrawerOpen = useAppStore((s) => s.setCausalDrawerOpen);
+  const navigate = useAppStore((s) => s.navigate);
 
   const rungs = useMemo(
     () => mapOptionsToFourRungs(ladder, selectedTau, isCannotTell, probePlayed),
     [ladder, selectedTau, isCannotTell, probePlayed],
   );
+
+  const recommendedIndex = rungs.findIndex((r) => r.isRecommended);
+
+  useEffect(() => {
+    if (recommendedIndex >= 0) {
+      setSelectedRungIndex(recommendedIndex);
+    }
+  }, [ladder.dt_id, probePlayed, recommendedIndex, setSelectedRungIndex]);
 
   const activeRung = rungs[selectedRungIndex] ?? rungs[0];
   const activeOption = activeRung?.option;
@@ -108,15 +134,15 @@ export function LadderPanel({
         <button
           type="button"
           onClick={() => setCausalDrawerOpen(true)}
-          className="h-7 px-2.5 rounded-sm6 bg-bg2 hairline flex items-center gap-1.5 text-12 text-ink-primary hover:border-ink-secondary transition-colors"
+          className="h-7 px-2.5 rounded-sm6 bg-bg2 hairline flex items-center gap-1.5 text-12 text-ink-primary hover:border-ink-secondary transition-colors whitespace-nowrap shrink-0"
         >
-          <Network strokeWidth={1.5} className="w-3.5 h-3.5" />
+          <Network strokeWidth={1.5} className="w-3.5 h-3.5 shrink-0" />
           <span>Causal graph</span>
         </button>
       </div>
 
       {/* 4 Vertical Rungs Left-to-Right: Remote, Rebalance, Treat, Replace */}
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {rungs.map((slot, idx) => {
           const opt = slot.option;
           const baseProb = opt?.expected_failure_prob ?? 0.1;
@@ -211,6 +237,15 @@ export function LadderPanel({
           <div className="pt-2 hairline-t flex items-center justify-between text-12">
             <span className="text-ink-tertiary">Fleet efficiency claim</span>
             <Claim id="bench_p4_per_lakh_inr" decimals={3} />
+          </div>
+          <div className="pt-2 hairline-t flex justify-end">
+            <button
+              type="button"
+              onClick={() => navigate(`/workorder/${encodeURIComponent(ladder.dt_id)}`)}
+              className="h-7 px-2.5 rounded-sm6 bg-bg2 hairline text-12 text-ink-primary hover:border-ink-secondary transition-colors"
+            >
+              Lineman work order
+            </button>
           </div>
         </div>
       )}

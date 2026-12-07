@@ -277,20 +277,20 @@ export function XRayView({ detail, grids, ladder, probePlayed }: XRayViewProps) 
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate("/")}
+            onClick={() => navigate("/app")}
             className="h-8 px-2.5 rounded-sm6 bg-bg1 hairline flex items-center gap-1.5 text-12 text-ink-secondary hover:text-ink-primary hover:bg-bg2 transition-colors"
           >
             <ArrowLeft strokeWidth={1.5} className="w-3.5 h-3.5" />
             <span>Fleet</span>
           </button>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="mono-num text-20 font-medium text-ink-primary">{detail.dt_id}</span>
-              <span className="mono-num px-2 py-0.5 rounded-sm6 bg-bg1 hairline text-12 text-ink-secondary">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mono-num text-20 font-medium text-ink-primary whitespace-nowrap">{detail.dt_id}</span>
+              <span className="mono-num px-2 py-0.5 rounded-sm6 bg-bg1 hairline text-12 text-ink-secondary whitespace-nowrap">
                 {`${Math.round(detail.rated_kva)} kVA`}
               </span>
               <span
-                className="px-2 py-0.5 rounded-sm6 bg-bg1 hairline text-12"
+                className="px-2 py-0.5 rounded-sm6 bg-bg1 hairline text-12 whitespace-nowrap"
                 style={{
                   color:
                     detail.epistemic_state === "cannot_tell_probe_needed" && !probePlayed
@@ -590,17 +590,17 @@ export function XRayView({ detail, grids, ladder, probePlayed }: XRayViewProps) 
 
       {/* Bottom: 24h Window SVG Hot-Spot Curve + Band + Shared Crosshair */}
       <div className="rounded-lg10 bg-bg1 hairline p-4">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-3">
-            <span className="text-13 font-medium text-ink-primary">Hot-spot trajectory</span>
-            <span className="mono-num text-12 text-ink-tertiary">{`${totalWindowHours}h window`}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div className="flex items-center gap-2.5">
+            <span className="text-13 font-medium text-ink-primary whitespace-nowrap">Hot-spot trajectory</span>
+            <span className="mono-num text-12 text-ink-tertiary whitespace-nowrap">{`${totalWindowHours}h window`}</span>
           </div>
-          <div className="mono-num flex items-center gap-3 text-12">
+          <div className="mono-num flex flex-wrap items-center gap-3 text-12 whitespace-nowrap">
             <span className="text-ink-secondary">{formattedTime}</span>
             <span style={{ color: liveHotColor }}>
               {`${(activePoint?.mean ?? 0).toFixed(1)} °C`}
             </span>
-            <span className="text-ink-tertiary">
+            <span className="text-ink-secondary">
               {`CI ${(activePoint?.lo ?? 0).toFixed(0)}–${(activePoint?.hi ?? 0).toFixed(0)}`}
             </span>
           </div>
@@ -642,25 +642,29 @@ export function XRayView({ detail, grids, ladder, probePlayed }: XRayViewProps) 
           ))}
 
           {/* Uncertainty band */}
-          <path d={ciBandPath} fill={liveHotColor} fillOpacity={0.14} />
+          {ciBandPath && <path d={ciBandPath} fill={liveHotColor} fillOpacity={0.14} />}
 
           {/* Ambient dashed line (prominent on Shift Heat Vision) */}
-          <path
-            d={ambientLinePath}
-            fill="none"
-            stroke="var(--text-tertiary)"
-            strokeWidth={1}
-            strokeDasharray="3 3"
-            strokeOpacity={heatVision ? 0.9 : 0.45}
-          />
+          {ambientLinePath && (
+            <path
+              d={ambientLinePath}
+              fill="none"
+              stroke="var(--text-tertiary)"
+              strokeWidth={1}
+              strokeDasharray="3 3"
+              strokeOpacity={heatVision ? 0.9 : 0.45}
+            />
+          )}
 
           {/* Main inferred hot-spot line */}
-          <path
-            d={hotspotLinePath}
-            fill="none"
-            stroke={liveHotColor}
-            strokeWidth={1.75}
-          />
+          {hotspotLinePath && (
+            <path
+              d={hotspotLinePath}
+              fill="none"
+              stroke={liveHotColor}
+              strokeWidth={1.75}
+            />
+          )}
 
           {/* Shared vertical crosshair linked to Phase Bars */}
           <line

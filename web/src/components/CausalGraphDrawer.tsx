@@ -179,11 +179,11 @@ export function CausalGraphDrawer({ isCannotTell, probePlayed }: CausalGraphDraw
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <Icon strokeWidth={1.5} className="w-3.5 h-3.5 shrink-0" style={{ color: meta.color }} />
-                        <span className="mono-num text-12 text-ink-primary truncate">
+                        <span className="mono-num text-12 text-ink-primary break-all">
                           {`${edge.source} → ${edge.target}`}
                         </span>
                       </div>
-                      <span className="mono-num text-12 text-ink-tertiary shrink-0">
+                      <span className="mono-num text-12 text-ink-secondary shrink-0 whitespace-nowrap">
                         {edge.bootstrap_freq > 0
                           ? `${Math.round(edge.bootstrap_freq * 100)}%`
                           : meta.prov}

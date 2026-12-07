@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { CausalGraphDrawer } from "@/components/CausalGraphDrawer";
 import { LadderPanel } from "@/components/LadderPanel";
 import { NotSurePanel } from "@/components/NotSurePanel";
+import { ErrorState, RouteSkeleton } from "@/components/RouteSkeleton";
 import { XRayView } from "@/components/XRayView";
 import {
   getInterventionLadder,
@@ -42,49 +43,64 @@ export function TransformerScreen({
   const [grids, setGrids] = useState<TransformerResponseGrids | null>(null);
   const [probe, setProbe] = useState<ProbeResult | null>(null);
   const [loadedDt, setLoadedDt] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
+  const loadAll = useCallback(() => {
+    setErr(null);
     Promise.all([
       getTransformerDetail(dtId),
       getResponseGrids(dtId),
       getProbeProposal(dtId),
-    ]).then(([dRes, gRes, pRes]) => {
-      if (!active) return;
-      setDetail(dRes.data);
-      setGrids(gRes.data);
-      setProbe(pRes.data);
-      onModeUpdate(dRes.mode);
-      setLoadedDt(dtId);
-    });
-    return () => {
-      active = false;
-    };
+    ])
+      .then(([dRes, gRes, pRes]) => {
+        setDetail(dRes.data);
+        setGrids(gRes.data);
+        setProbe(pRes.data);
+        onModeUpdate(dRes.mode);
+        setLoadedDt(dtId);
+      })
+      .catch(() => setErr("Could not load unit telemetry"));
   }, [dtId, onModeUpdate]);
 
   useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
     let active = true;
-    getInterventionLadder(dtId, selectedTau).then((lRes) => {
-      if (!active) return;
-      setLadder(lRes.data);
-    });
+    getInterventionLadder(dtId, selectedTau)
+      .then((lRes) => {
+        if (!active) return;
+        setLadder(lRes.data);
+      })
+      .catch(() => {
+        if (!active) return;
+        setErr("Could not score ladder");
+      });
     return () => {
       active = false;
     };
   }, [dtId, selectedTau]);
 
   useEffect(() => {
-    const canProbe = Boolean(probe && "status" in probe && probe.status === "cannot_tell");
-    setActiveProbeAvailable(canProbe);
+    const isEpistemic = detail?.epistemic_state === "cannot_tell_probe_needed";
+    const isProbeProposal = Boolean(probe && "status" in probe && probe.status === "cannot_tell");
+    setActiveProbeAvailable(Boolean(isEpistemic || isProbeProposal));
     return () => setActiveProbeAvailable(false);
-  }, [probe, setActiveProbeAvailable]);
+  }, [detail, probe, setActiveProbeAvailable]);
+
+  if (err) {
+    return (
+      <AppShell sourceMode={sourceMode}>
+        <ErrorState message={err} onRetry={loadAll} />
+      </AppShell>
+    );
+  }
 
   if (loadedDt !== dtId || !detail || !ladder || !grids || !probe) {
     return (
       <AppShell sourceMode={sourceMode}>
-        <div className="h-full w-full flex items-center justify-center p-8 text-13 text-ink-tertiary">
-          Loading unit telemetry...
-        </div>
+        <RouteSkeleton label="Loading unit telemetry" />
       </AppShell>
     );
   }
@@ -99,6 +115,7 @@ export function TransformerScreen({
       {isCannotTell && (
         <NotSurePanel
           probe={probe}
+          isCannotTell={isCannotTell}
           probePlayed={probePlayed}
           onPlayProbe={() => playProbeForDt(dtId, true)}
           onResetProbe={() => playProbeForDt(dtId, false)}

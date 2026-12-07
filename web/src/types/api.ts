@@ -197,4 +197,156 @@ export interface CausalGraph {
   edges: CausalGraphEdge[];
 }
 
+export interface WorkOrder {
+  contract_version: "1.0.0";
+  provenance: "MEASURED" | "SCENARIO";
+  simulator_assumption: boolean;
+  work_order_id: string;
+  dt_id: string;
+  created_utc: string;
+  action_type:
+    | "phase_rebalance"
+    | "load_transfer"
+    | "cooling_service"
+    | "emergency_derate"
+    | "probe_oil_moisture"
+    | "probe_ct_clamp"
+    | "probe_ir_thermography";
+  priority: "routine" | "elevated" | "urgent" | "diagnostic_probe";
+  reversible: boolean;
+  estimated_cost_inr: number;
+  estimated_crew_hours: number;
+  field_steps: string[];
+  safety_checks: string[];
+  stop_conditions: string[];
+  claim_ids: string[];
+}
+
+export interface RolloutArmResult {
+  action: string;
+  peak_hotspot_c: number;
+  failure_probability: number;
+  failure_risk_reduction: number;
+  cost_inr: number;
+  crew_hours: number;
+  curve_30d_hotspot_c: number[];
+}
+
+export interface RolloutResponse {
+  provenance: "MEASURED" | "SCENARIO";
+  simulator_assumption: boolean;
+  assumption_notice: string;
+  mode: "live" | "offline";
+  result_file: string;
+  dt_id: string;
+  seed: number;
+  dates: string[];
+  baseline_hotspot_c: number[];
+  baseline_peak_hotspot_c: number;
+  you: RolloutArmResult;
+  shap_advice: RolloutArmResult;
+  hotspot: RolloutArmResult;
+}
+
+export interface PerturbResponse {
+  provenance: "MEASURED" | "SCENARIO";
+  simulator_assumption: boolean;
+  result_file: string | null;
+  dt_id: string;
+  fallback_used: boolean;
+  fallback_reason: string | null;
+  refit_ms: number;
+  perturbed_peak_hotspot_c: number;
+  ladder: InterventionLadder;
+}
+
+export interface BenchmarkMetricStats {
+  mean: number;
+  ci_low: number;
+  ci_high: number;
+}
+
+export interface BenchmarkWhereWeLoseItem {
+  scope: string;
+  metric: string;
+  p4_value: number;
+  winner_policy: string;
+  winner_value: number;
+  why_we_do_not_win: string;
+}
+
+export interface BenchmarkContractPolicy {
+  policy_id: string;
+  failures_prevented_mean: number;
+  failures_prevented_ci95: [number, number];
+  cost_per_failure_prevented_inr: number | null;
+  failures_prevented_per_lakh_inr: number;
+  failures_prevented_per_100_crew_hours: number;
+  false_alarm_truck_rolls_mean: number;
+  abstention_rate?: number | null;
+  regret_vs_oracle_failures?: number | null;
+}
+
+export interface BenchmarkResponse {
+  provenance: "MEASURED" | "SCENARIO";
+  simulator_assumption: boolean;
+  result_file: string;
+  contract_result_file: string;
+  headline_efficiency: {
+    provenance: "MEASURED";
+    simulator_assumption: boolean;
+    source_result_file: string;
+    p4_policy: string;
+    p2_policy: string;
+    failures_prevented_per_lakh_inr: {
+      p4_mean: number | null;
+      p2_mean: number | null;
+      relative_gain_pct: number | null;
+    };
+    failures_prevented_per_100_crew_hours: {
+      p4_mean: number | null;
+      p2_mean: number | null;
+      relative_gain_pct: number | null;
+    };
+    headline: {
+      claim_id: string;
+      metric: string;
+      value: number;
+      ci_low: number;
+      ci_high: number;
+      p4_mean: number;
+      p2_mean: number;
+    } | null;
+  };
+  benchmark: {
+    git_hash?: string;
+    config?: { n_seeds?: number; n_transformers?: number; n_days?: number; crew_hour_budget?: number };
+    policies?: Record<
+      string,
+      {
+        failures_prevented: BenchmarkMetricStats;
+        total_cost_inr: BenchmarkMetricStats;
+        total_crew_hours: BenchmarkMetricStats;
+        cost_per_failure_prevented_inr: BenchmarkMetricStats | null;
+        failures_prevented_per_lakh_inr: BenchmarkMetricStats;
+        failures_prevented_per_100_crew_hours: BenchmarkMetricStats;
+        false_alarm_truck_rolls: BenchmarkMetricStats;
+        regret_vs_oracle_failures?: BenchmarkMetricStats;
+      }
+    >;
+    where_we_lose?: BenchmarkWhereWeLoseItem[];
+  };
+  contract: {
+    contract_version: string;
+    provenance: string;
+    simulator_assumption: boolean;
+    git_hash: string;
+    seed_count: number;
+    seeds: number[];
+    crew_hour_budget: number;
+    policies: BenchmarkContractPolicy[];
+    losses_and_failure_modes: string[];
+  };
+}
+
 export type DataSourceMode = "live" | "offline";

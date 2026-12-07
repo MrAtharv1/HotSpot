@@ -28,10 +28,10 @@ const NAV_ITEMS: ReadonlyArray<{
   path: string;
   Icon: typeof Activity;
 }> = [
-  { id: "tonight", label: "Tonight", path: "/", Icon: Activity },
-  { id: "duel", label: "Duel", path: "/duel", Icon: Swords },
-  { id: "proof", label: "Proof", path: "/proof", Icon: BarChart3 },
-  { id: "lab", label: "Lab", path: "/lab", Icon: SlidersHorizontal },
+  { id: "tonight", label: "Tonight", path: "/app", Icon: Activity },
+  { id: "duel", label: "Duel", path: "/app/duel", Icon: Swords },
+  { id: "proof", label: "Proof", path: "/app/proof", Icon: BarChart3 },
+  { id: "lab", label: "Lab", path: "/app/lab", Icon: SlidersHorizontal },
 ];
 
 export function AppShell({ children, rightPanel, sourceMode }: AppShellProps) {
@@ -178,39 +178,39 @@ export function AppShell({ children, rightPanel, sourceMode }: AppShellProps) {
 
         {/* Center Workspace */}
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-          <header className="h-[44px] shrink-0 px-4 flex items-center justify-between hairline-b bg-bg0">
-            <div className="flex items-center gap-3 min-w-0">
+          <header className="h-[44px] shrink-0 px-3 sm:px-4 flex items-center justify-between gap-2 hairline-b bg-bg0">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => navigate("/")}
-                className="text-15 font-medium tracking-tight text-ink-primary hover:text-ink-secondary transition-colors"
+                className="text-15 font-medium tracking-tight text-ink-primary hover:text-ink-secondary transition-colors whitespace-nowrap shrink-0"
               >
                 {BRAND.name}
               </button>
-              <span className="text-12 text-ink-tertiary">/</span>
-              <span className="mono-num text-12 text-ink-secondary truncate">
+              <span className="hidden sm:inline text-12 text-ink-tertiary">/</span>
+              <span className="hidden sm:inline mono-num text-12 text-ink-secondary truncate">
                 {route.dtId ? route.dtId : route.section}
               </span>
               {heatVision && (
-                <span className="px-2 py-0.5 rounded-sm6 bg-bg2 border border-heat-amber text-12 text-heat-amber">
+                <span className="px-2 py-0.5 rounded-sm6 bg-bg2 border border-heat-amber text-12 text-heat-amber whitespace-nowrap shrink-0">
                   Heat Vision
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setCommandOpen(true)}
-                className="h-7 px-2.5 rounded-sm6 bg-bg1 hairline flex items-center gap-2 text-12 text-ink-secondary hover:text-ink-primary hover:bg-bg2 transition-colors"
+                className="h-7 px-2.5 rounded-sm6 bg-bg1 hairline flex items-center gap-2 text-12 text-ink-secondary hover:text-ink-primary hover:bg-bg2 transition-colors whitespace-nowrap shrink-0"
               >
-                <Search strokeWidth={1.5} className="w-3.5 h-3.5" />
+                <Search strokeWidth={1.5} className="w-3.5 h-3.5 shrink-0" />
                 <span>Jump</span>
-                <kbd className="mono-num text-ink-tertiary">{paletteShortcut}</kbd>
+                <kbd className="hidden sm:inline mono-num text-ink-tertiary">{paletteShortcut}</kbd>
               </button>
-              <span className="h-7 px-2.5 rounded-sm6 bg-bg1 hairline inline-flex items-center gap-1.5 text-12 text-ink-secondary">
+              <span className="h-7 px-2.5 rounded-sm6 bg-bg1 hairline inline-flex items-center gap-1.5 text-12 text-ink-secondary whitespace-nowrap shrink-0">
                 <span
-                  className="w-1.5 h-1.5 rounded-full"
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
                   style={{
                     backgroundColor: sourceMode === "live" ? "#5FB8A6" : "#F2B84B",
                   }}

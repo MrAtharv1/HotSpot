@@ -1,0 +1,156 @@
+{
+  "provenance": "MEASURED",
+  "simulator_assumption": false,
+  "git_hash": "029d8f0",
+  "chrome_binary": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "viewports_verified": [
+    {
+      "width_px": 1440,
+      "height_px": 900,
+      "routes_checked": [
+        "/",
+        "/app",
+        "/app/transformer/DT-SCEN-SHAP",
+        "/app/transformer/DT-SCEN-MOISTURE",
+        "/app/duel",
+        "/app/proof",
+        "/app/lab",
+        "/workorder/DT-SCEN-SHAP"
+      ],
+      "horizontal_overflow": false,
+      "console_errors": 0
+    },
+    {
+      "width_px": 1024,
+      "height_px": 768,
+      "routes_checked": [
+        "/",
+        "/app",
+        "/app/transformer/DT-SCEN-SHAP",
+        "/app/duel",
+        "/app/proof"
+      ],
+      "horizontal_overflow": false,
+      "console_errors": 0
+    },
+    {
+      "width_px": 390,
+      "height_px": 844,
+      "routes_checked": [
+        "/app",
+        "/app/transformer/DT-SCEN-SHAP",
+        "/app/proof",
+        "/workorder/DT-SCEN-SHAP"
+      ],
+      "horizontal_overflow": false,
+      "console_errors": 0
+    }
+  ],
+  "design_qa_passes": 3,
+  "lighthouse": {
+    "landing": {
+      "final_url": "http://127.0.0.1:8000/",
+      "lighthouse_version": "13.7.0",
+      "fetch_time": "2026-12-07T18:51:55.343Z",
+      "categories_pct": {
+        "performance": 100,
+        "accessibility": 100,
+        "best-practices": 96
+      },
+      "metrics": {
+        "first-contentful-paint": {
+          "numericValue": 907.141,
+          "displayValue": "0.9\u00a0s"
+        },
+        "largest-contentful-paint": {
+          "numericValue": 907.141,
+          "displayValue": "0.9\u00a0s"
+        },
+        "total-blocking-time": {
+          "numericValue": 0,
+          "displayValue": "0\u00a0ms"
+        },
+        "cumulative-layout-shift": {
+          "numericValue": 0.0,
+          "displayValue": "0"
+        },
+        "speed-index": {
+          "numericValue": 907.141,
+          "displayValue": "0.9\u00a0s"
+        }
+      },
+      "failing_audits": [
+        {
+          "id": "errors-in-console",
+          "title": "Browser errors were logged to the console",
+          "score": 0,
+          "displayValue": null
+        },
+        {
+          "id": "network-dependency-tree-insight",
+          "title": "Network dependency tree",
+          "score": 0,
+          "displayValue": null
+        }
+      ]
+    },
+    "control_room_app": {
+      "final_url": "http://127.0.0.1:8000/app",
+      "lighthouse_version": "13.7.0",
+      "fetch_time": "2026-12-07T18:52:08.978Z",
+      "categories_pct": {
+        "performance": 86,
+        "accessibility": 100,
+        "best-practices": 96
+      },
+      "metrics": {
+        "first-contentful-paint": {
+          "numericValue": 904.852,
+          "displayValue": "0.9\u00a0s"
+        },
+        "largest-contentful-paint": {
+          "numericValue": 4153.778,
+          "displayValue": "4.2\u00a0s"
+        },
+        "total-blocking-time": {
+          "numericValue": 2,
+          "displayValue": "0\u00a0ms"
+        },
+        "cumulative-layout-shift": {
+          "numericValue": 0.001,
+          "displayValue": "0.001"
+        },
+        "speed-index": {
+          "numericValue": 1205.973,
+          "displayValue": "1.2\u00a0s"
+        }
+      },
+      "failing_audits": [
+        {
+          "id": "largest-contentful-paint",
+          "title": "Largest Contentful Paint",
+          "score": 0.45,
+          "displayValue": "4.2\u00a0s"
+        },
+        {
+          "id": "errors-in-console",
+          "title": "Browser errors were logged to the console",
+          "score": 0,
+          "displayValue": null
+        },
+        {
+          "id": "interactive",
+          "title": "Time to Interactive",
+          "score": 0.86,
+          "displayValue": "4.2\u00a0s"
+        },
+        {
+          "id": "network-dependency-tree-insight",
+          "title": "Network dependency tree",
+          "score": 0,
+          "displayValue": null
+        }
+      ]
+    }
+  }
+}

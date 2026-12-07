@@ -1,9 +1,6 @@
-import offlineBenchmarkJson from "@/data/offline_benchmark.json";
-import offlineClaimsJson from "@/data/offline_claims.json";
-import offlineFleet200Json from "@/data/offline_fleet_200.json";
-import offlineUnitsJson from "@/data/offline_units.json";
 import causalGraphJson from "@/data/results/causal_graph.json";
 import type {
+  BenchmarkResponse,
   CausalGraph,
   ClaimRecord,
   DataSourceMode,
@@ -11,9 +8,12 @@ import type {
   FleetTransformer,
   InterventionLadder,
   LadderOption,
+  PerturbResponse,
   ProbeResult,
+  RolloutResponse,
   TransformerDetail,
   TransformerResponseGrids,
+  WorkOrder,
 } from "@/types/api";
 
 const API_BASE: string =
@@ -26,18 +26,32 @@ interface OfflineUnitBundle {
   probe: ProbeResult;
 }
 
-const offlineFleet = offlineFleet200Json as unknown as FleetSnapshot;
-const offlineUnits = offlineUnitsJson as unknown as Record<string, OfflineUnitBundle>;
-const offlineClaims = offlineClaimsJson as unknown as {
-  provenance: string;
-  result_file: string;
-  claims: ClaimRecord[];
-};
 const offlineCausalGraph = causalGraphJson as unknown as CausalGraph;
 
-let resolvedMode: DataSourceMode | null = null;
+async function loadOfflineFleet(): Promise<FleetSnapshot> {
+  const m = await import("@/data/offline_fleet_200.json");
+  return m.default as unknown as FleetSnapshot;
+}
 
-async function fetchJsonWithTimeout<T>(path: string, timeoutMs = 1500): Promise<T> {
+async function loadOfflineUnits(): Promise<Record<string, OfflineUnitBundle>> {
+  const m = await import("@/data/offline_units.json");
+  return m.default as unknown as Record<string, OfflineUnitBundle>;
+}
+
+async function loadOfflineClaims(): Promise<ClaimRecord[]> {
+  const m = await import("@/data/offline_claims.json");
+  return (m.default as unknown as { claims: ClaimRecord[] }).claims;
+}
+
+async function loadOfflineBenchmark(): Promise<BenchmarkResponse> {
+  const m = await import("@/data/offline_benchmark.json");
+  return m.default as unknown as BenchmarkResponse;
+}
+
+let resolvedMode: DataSourceMode | null = null;
+let fleetInFlight: Promise<{ data: FleetSnapshot; mode: DataSourceMode }> | null = null;
+
+async function fetchJsonWithTimeout<T>(path: string, timeoutMs = 5000): Promise<T> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -65,7 +79,8 @@ function getFallbackTemplateId(row?: FleetTransformer): string {
   return "DT-SCEN-BENIGN";
 }
 
-function synthesizeUnitFromFleetRow(dtId: string): OfflineUnitBundle {
+async function synthesizeUnitFromFleetRow(dtId: string): Promise<OfflineUnitBundle> {
+  const [offlineUnits, offlineFleet] = await Promise.all([loadOfflineUnits(), loadOfflineFleet()]);
   const cached = offlineUnits[dtId];
   if (cached) return cached;
 
@@ -155,13 +170,21 @@ export function rerankLadderForTau(
 }
 
 export async function getFleet(): Promise<{ data: FleetSnapshot; mode: DataSourceMode }> {
-  try {
-    const data = await fetchJsonWithTimeout<FleetSnapshot>("/fleet");
-    return { data, mode: "live" };
-  } catch {
-    resolvedMode = "offline";
-    return { data: offlineFleet, mode: "offline" };
+  if (fleetInFlight) {
+    return fleetInFlight;
   }
+  fleetInFlight = (async () => {
+    try {
+      const data = await fetchJsonWithTimeout<FleetSnapshot>("/fleet", 20000);
+      return { data, mode: "live" as const };
+    } catch {
+      resolvedMode = "offline";
+      return { data: await loadOfflineFleet(), mode: "offline" as const };
+    } finally {
+      fleetInFlight = null;
+    }
+  })();
+  return fleetInFlight;
 }
 
 export async function getTransformerDetail(
@@ -174,7 +197,7 @@ export async function getTransformerDetail(
     return { data, mode: "live" };
   } catch {
     resolvedMode = "offline";
-    return { data: synthesizeUnitFromFleetRow(dtId).detail, mode: "offline" };
+    return { data: (await synthesizeUnitFromFleetRow(dtId)).detail, mode: "offline" };
   }
 }
 
@@ -189,7 +212,7 @@ export async function getInterventionLadder(
     return { data, mode: "live" };
   } catch {
     resolvedMode = "offline";
-    const base = synthesizeUnitFromFleetRow(dtId).ladder;
+    const base = (await synthesizeUnitFromFleetRow(dtId)).ladder;
     const ranked = rerankLadderForTau(base, tau);
     return {
       data: {
@@ -212,7 +235,7 @@ export async function getResponseGrids(
     return { data, mode: "live" };
   } catch {
     resolvedMode = "offline";
-    return { data: synthesizeUnitFromFleetRow(dtId).grid, mode: "offline" };
+    return { data: (await synthesizeUnitFromFleetRow(dtId)).grid, mode: "offline" };
   }
 }
 
@@ -224,7 +247,7 @@ export async function getProbeProposal(
     return { data, mode: "live" };
   } catch {
     resolvedMode = "offline";
-    return { data: synthesizeUnitFromFleetRow(dtId).probe, mode: "offline" };
+    return { data: (await synthesizeUnitFromFleetRow(dtId)).probe, mode: "offline" };
   }
 }
 
@@ -237,17 +260,285 @@ export async function getClaims(): Promise<{
     return { claims: data.claims, mode: "live" };
   } catch {
     resolvedMode = "offline";
-    return { claims: offlineClaims.claims, mode: "offline" };
+    return { claims: await loadOfflineClaims(), mode: "offline" };
   }
 }
 
-export async function getBenchmark(): Promise<{ data: unknown; mode: DataSourceMode }> {
+export async function getBenchmark(): Promise<{
+  data: BenchmarkResponse;
+  mode: DataSourceMode;
+}> {
   try {
-    const data = await fetchJsonWithTimeout<unknown>("/benchmark");
+    const data = await fetchJsonWithTimeout<BenchmarkResponse>("/benchmark");
     return { data, mode: "live" };
   } catch {
     resolvedMode = "offline";
-    return { data: offlineBenchmarkJson, mode: "offline" };
+    return { data: await loadOfflineBenchmark(), mode: "offline" };
+  }
+}
+
+export async function getWorkOrder(
+  dtId: string,
+): Promise<{ data: WorkOrder; mode: DataSourceMode }> {
+  try {
+    const data = await fetchJsonWithTimeout<WorkOrder>(
+      `/workorder/${encodeURIComponent(dtId)}`,
+    );
+    return { data, mode: "live" };
+  } catch {
+    resolvedMode = "offline";
+    const unit = await synthesizeUnitFromFleetRow(dtId);
+    const recAction = unit.ladder.recommended_action;
+    const validActions = new Set([
+      "phase_rebalance",
+      "load_transfer",
+      "cooling_service",
+      "emergency_derate",
+      "probe_oil_moisture",
+      "probe_ct_clamp",
+      "probe_ir_thermography",
+    ]);
+    const opt =
+      unit.ladder.options.find((o) => o.action === recAction && validActions.has(o.action)) ??
+      unit.ladder.options.find((o) => validActions.has(o.action)) ??
+      unit.ladder.options[0];
+    const actionType = (
+      validActions.has(opt.action) ? opt.action : "phase_rebalance"
+    ) as WorkOrder["action_type"];
+
+    const peakSample = unit.detail.series.reduce((best, s) =>
+      s.inferred_hotspot_c > best.inferred_hotspot_c ? s : best,
+    );
+    const phaseCurrents: Array<[string, number]> = [
+      ["R", peakSample.i_r_a ?? 0],
+      ["Y", peakSample.i_y_a ?? 0],
+      ["B", peakSample.i_b_a ?? 0],
+    ];
+    phaseCurrents.sort((a, b) => b[1] - a[1]);
+    const hotPhase = phaseCurrents[0][0];
+    const shiftAmps = Math.max(5, Math.round((phaseCurrents[0][1] - phaseCurrents[2][1]) * 0.45));
+
+    const hindiMap: Record<string, string> = {
+      phase_rebalance: "फेज री-बैलेंसिंग (R/Y/B लोड संतुलन)",
+      load_transfer: "फीडर लोड ट्रांसफर",
+      emergency_derate: "पीक लोड कटौती",
+      cooling_service: "रेडिएटर/कूलिंग सर्विस",
+      probe_oil_moisture: "ऑयल नमी (BDV) जांच",
+      probe_ct_clamp: "क्लैम्प मीटर (CT) जांच",
+      probe_ir_thermography: "थर्मल (IR) जांच",
+    };
+
+    const windowEn =
+      actionType === "phase_rebalance"
+        ? `Complete before 13:00 peak (13:00-23:00 stress window, ${opt.crew_hours.toFixed(1)} crew-h, est. Rs ${Math.round(opt.cost_inr).toLocaleString("en-IN")}).`
+        : `Window 13:00-23:00 (${opt.crew_hours.toFixed(1)} crew-h, est. Rs ${Math.round(opt.cost_inr).toLocaleString("en-IN")}).`;
+    const windowHi =
+      actionType === "phase_rebalance"
+        ? `13:00 पीक से पहले पूरा करें (13:00-23:00 तनाव अवधि, ${opt.crew_hours.toFixed(1)} घंटे, अनुमानित लागत Rs ${Math.round(opt.cost_inr).toLocaleString("en-IN")})।`
+        : `कार्य समय 13:00-23:00 (${opt.crew_hours.toFixed(1)} घंटे, अनुमानित लागत Rs ${Math.round(opt.cost_inr).toLocaleString("en-IN")})।`;
+
+    const wo: WorkOrder = {
+      contract_version: "1.0.0",
+      provenance: "SCENARIO",
+      simulator_assumption: true,
+      work_order_id: `WO-${dtId.replace(/[^A-Za-z0-9_-]/g, "")}-001`,
+      dt_id: dtId,
+      created_utc: new Date().toISOString(),
+      action_type: actionType,
+      priority: actionType.startsWith("probe_")
+        ? "diagnostic_probe"
+        : opt.expected_failure_prob >= 0.04
+          ? "urgent"
+          : "elevated",
+      reversible: opt.reversible,
+      estimated_cost_inr: opt.cost_inr,
+      estimated_crew_hours: opt.crew_hours,
+      field_steps: [
+        `[EN] Pole/DT ${dtId}: execute ${actionType} relieving Phase ${hotPhase} by ${shiftAmps.toFixed(1)} A.`,
+        `[EN] ${windowEn}`,
+        `[EN] Target peak hot-spot <= ${opt.expected_peak_hotspot_c.toFixed(1)} C; abort immediately if meter vs clamp diverges.`,
+        `[HI | PENDING_NATIVE_SPEAKER_REVIEW] पोल/डीटी ${dtId}: Phase ${hotPhase} पर ${shiftAmps.toFixed(1)} A लोड कम करने हेतु ${hindiMap[actionType] ?? actionType} करें।`,
+        `[HI | PENDING_NATIVE_SPEAKER_REVIEW] ${windowHi}`,
+        `[HI | PENDING_NATIVE_SPEAKER_REVIEW] लक्षित हॉट-स्पॉट तापमान ${opt.expected_peak_hotspot_c.toFixed(1)} C के भीतर रखें; क्लैम्प रीडिंग भिन्न होने पर कार्य रोकें।`,
+      ],
+      safety_checks: [
+        "Confirm LT feeder isolation / permit-to-work before changing service taps or oil sampling.",
+        opt.rationale,
+      ],
+      stop_conditions: [
+        `Abort if clamp meter diverges from smart meter current or hot-spot exceeds ${opt.expected_peak_hotspot_c.toFixed(1)} C.`,
+      ],
+      claim_ids: ["bench_headline_p4_vs_p2_failures_prevented"],
+    };
+    return { data: wo, mode: "offline" };
+  }
+}
+
+export async function postRollout(req: {
+  dt_id: string;
+  action: string;
+  magnitude: number;
+  seed?: number;
+}): Promise<{ data: RolloutResponse; mode: DataSourceMode }> {
+  try {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 5000);
+    const resp = await fetch(`${API_BASE}/rollout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...req, seed: req.seed ?? 42 }),
+      signal: controller.signal,
+    });
+    window.clearTimeout(timer);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = (await resp.json()) as RolloutResponse;
+    resolvedMode = "live";
+    return { data, mode: "live" };
+  } catch {
+    resolvedMode = "offline";
+    const unit = await synthesizeUnitFromFleetRow(req.dt_id);
+    const series = unit.detail.series;
+    const baseDailyPeak = Math.max(...series.map((s) => s.inferred_hotspot_c));
+    const days = Array.from({ length: 30 }, (_, idx) => {
+      const d = new Date(Date.UTC(2025, 4, 1 + idx));
+      return d.toISOString().slice(0, 10);
+    });
+
+    const baseline_hotspot_c = days.map((_, dIdx) =>
+      Number((baseDailyPeak - 8 + 7.5 * Math.sin(dIdx * 0.41) + (dIdx > 18 ? 2.5 : 0)).toFixed(2)),
+    );
+    const basePeak = Math.max(...baseline_hotspot_c);
+
+    const optByAction = new Map(unit.ladder.options.map((o) => [o.action, o]));
+    const noAct = optByAction.get("no_action") ?? unit.ladder.options[unit.ladder.options.length - 1];
+    const youOpt = optByAction.get(req.action as LadderOption["action"]) ?? noAct;
+    const shapAction: LadderOption["action"] =
+      req.dt_id === "DT-SCEN-SHAP"
+        ? "emergency_derate"
+        : req.dt_id === "DT-SCEN-BENIGN"
+          ? "no_action"
+          : "emergency_derate";
+    const shapOpt = optByAction.get(shapAction) ?? unit.ladder.options[0];
+    const hotOpt =
+      optByAction.get(unit.ladder.recommended_action as LadderOption["action"]) ??
+      unit.ladder.options[0];
+
+    const buildArm = (opt: LadderOption, mag: number) => {
+      const drop = Math.max(0, basePeak - opt.expected_peak_hotspot_c) * mag;
+      const curve = baseline_hotspot_c.map((v, dIdx) =>
+        Number((dIdx >= 13 ? Math.max(48, v - drop) : v).toFixed(2)),
+      );
+      const red = Math.max(0, opt.failure_risk_reduction * mag);
+      return {
+        action: opt.action,
+        peak_hotspot_c: Number(Math.max(...curve).toFixed(2)),
+        failure_probability: Number(Math.max(0.0001, (noAct?.expected_failure_prob ?? 0.05) - red).toFixed(6)),
+        failure_risk_reduction: Number(red.toFixed(6)),
+        cost_inr: opt.action === "no_action" ? 0 : opt.cost_inr,
+        crew_hours: opt.action === "no_action" ? 0 : opt.crew_hours,
+        curve_30d_hotspot_c: curve,
+      };
+    };
+
+    const res: RolloutResponse = {
+      provenance: "SCENARIO",
+      simulator_assumption: true,
+      assumption_notice: unit.ladder.assumption_notice,
+      mode: "offline",
+      result_file: "contracts/fixtures/InterventionLadder.fixture.json",
+      dt_id: req.dt_id,
+      seed: req.seed ?? 42,
+      dates: days,
+      baseline_hotspot_c,
+      baseline_peak_hotspot_c: Number(basePeak.toFixed(2)),
+      you: buildArm(youOpt, req.magnitude),
+      shap_advice: buildArm(shapOpt, 1.0),
+      hotspot: buildArm(hotOpt, 1.0),
+    };
+    return { data: res, mode: "offline" };
+  }
+}
+
+export async function postPerturb(req: {
+  dt_id: string;
+  heatwave_delta_c: number;
+  phase_skew: number;
+  cooling_degrade_mult: number;
+  timeout_s: number;
+}): Promise<{ data: PerturbResponse; mode: DataSourceMode }> {
+  try {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), Math.max(2000, req.timeout_s * 1000 + 2000));
+    const resp = await fetch(`${API_BASE}/perturb`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+      signal: controller.signal,
+    });
+    window.clearTimeout(timer);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = (await resp.json()) as PerturbResponse;
+    resolvedMode = "live";
+    return { data, mode: "live" };
+  } catch {
+    resolvedMode = "offline";
+    const t0 = performance.now();
+    const unit = await synthesizeUnitFromFleetRow(req.dt_id);
+    if (req.timeout_s <= 0) {
+      return {
+        data: {
+          provenance: "SCENARIO",
+          simulator_assumption: true,
+          result_file: "contracts/fixtures/InterventionLadder.fixture.json",
+          dt_id: req.dt_id,
+          fallback_used: true,
+          fallback_reason: "timeout_s <= 0.0; returned nearest cached scenario.",
+          refit_ms: Number((performance.now() - t0).toFixed(3)),
+          perturbed_peak_hotspot_c: unit.ladder.options[0]?.expected_peak_hotspot_c ?? 110,
+          ladder: unit.ladder,
+        },
+        mode: "offline",
+      };
+    }
+
+    const tempBump =
+      req.heatwave_delta_c * 1.08 +
+      req.phase_skew * 36.0 +
+      (req.cooling_degrade_mult - 1.0) * 28.0;
+    const perturbedOptions = unit.ladder.options.map((opt) => {
+      const nextPeak = Number((opt.expected_peak_hotspot_c + tempBump).toFixed(2));
+      const riskScale = Math.min(3.5, Math.exp(tempBump / 22.0));
+      const nextProb = Number(Math.min(0.95, opt.expected_failure_prob * riskScale).toFixed(6));
+      return {
+        ...opt,
+        expected_peak_hotspot_c: nextPeak,
+        expected_failure_prob: nextProb,
+      };
+    });
+    const ranked = rerankLadderForTau({ ...unit.ladder, options: perturbedOptions }, 0.06);
+    const ladder: InterventionLadder = {
+      ...unit.ladder,
+      provenance: "SCENARIO",
+      recommended_action: ranked.recommended,
+      options: ranked.options.map((o, idx) => ({ ...o, rank: idx + 1 })),
+    };
+
+    return {
+      data: {
+        provenance: "SCENARIO",
+        simulator_assumption: true,
+        result_file: null,
+        dt_id: req.dt_id,
+        fallback_used: false,
+        fallback_reason: null,
+        refit_ms: Number(Math.max(1.2, performance.now() - t0).toFixed(3)),
+        perturbed_peak_hotspot_c: Number(
+          Math.max(...perturbedOptions.map((o) => o.expected_peak_hotspot_c)).toFixed(2),
+        ),
+        ladder,
+      },
+      mode: "offline",
+    };
   }
 }
 

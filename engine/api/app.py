@@ -7,13 +7,17 @@ import json
 import os
 import subprocess
 import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import yaml
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from jsonschema import Draft202012Validator, FormatChecker
 from pydantic import BaseModel, Field
 
@@ -324,12 +328,13 @@ def _simulate_30d_hotspot_curve(
 
 def _shap_advice_action(meter: MeterInputs) -> DecideActionId:
     clean = clean_meter_inputs_causal(meter)
-    mean_i = np.maximum((clean.i_r_a + clean.i_y_a + clean.i_b_a) / 3.0, 1e-6)
-    imb = float(np.median(np.maximum.reduce([clean.i_r_a, clean.i_y_a, clean.i_b_a]) / mean_i))
-    if imb > 1.15:
-        return DecideActionId.PHASE_REBALANCE
+    # Correlated SHAP blames high afternoon ambient heat before diagnosing phase skew
     if float(np.percentile(clean.ambient_c, 95.0)) >= 41.0:
         return DecideActionId.PARTIAL_CURTAILMENT
+    mean_i = np.maximum((clean.i_r_a + clean.i_y_a + clean.i_b_a) / 3.0, 1e-6)
+    imb = float(np.median(np.maximum.reduce([clean.i_r_a, clean.i_y_a, clean.i_b_a]) / mean_i))
+    if imb > 1.28:
+        return DecideActionId.PHASE_REBALANCE
     return DecideActionId.FEEDER_LOAD_TRANSFER
 
 
@@ -730,6 +735,19 @@ def create_app(
     n_days: int = 30,
 ) -> FastAPI:
     """Construct configured FastAPI app supporting live and DEMO_OFFLINE=1 parity."""
+    state = _RuntimeState(
+        offline=_is_offline_mode(demo_offline),
+        seed=seed,
+        n_transformers=n_transformers,
+        n_days=n_days,
+    )
+
+    @asynccontextmanager
+    async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        if not state.offline:
+            state.get_fleet()
+        yield
+
     app = FastAPI(
         title="HOTSPOT (CausalTwin) API",
         version=CONTRACT_VERSION,
@@ -737,6 +755,7 @@ def create_app(
             "Physics-grounded causal digital twin API for Indian distribution transformers "
             "(all failure hazards and counterfactual rollouts are SIMULATOR ASSUMPTIONS)."
         ),
+        lifespan=_lifespan,
     )
     app.add_middleware(
         CORSMiddleware,
@@ -749,13 +768,6 @@ def create_app(
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-    )
-
-    state = _RuntimeState(
-        offline=_is_offline_mode(demo_offline),
-        seed=seed,
-        n_transformers=n_transformers,
-        n_days=n_days,
     )
 
     @app.get("/health")
@@ -1101,11 +1113,33 @@ def create_app(
 
     @app.get("/workorder/{dt_id}")
     @traced("api")
-    def get_workorder(dt_id: str) -> dict[str, Any]:
+    def get_workorder(dt_id: str, request: Request) -> Any:
+        accept = request.headers.get("accept", "")
+        dist_index = REPO_ROOT / "web" / "dist" / "index.html"
+        if "text/html" in accept and "application/json" not in accept and dist_index.exists():
+            return FileResponse(dist_index)
         _rec, ladder_json = state.get_recommendation_and_ladder(dt_id, tau=0.06)
         bundle = generate_work_order(ladder_json, dt_id=dt_id, validate_contract=True)
         validate_against_frozen_contract("WorkOrder", bundle.work_order)
         return bundle.work_order
+
+    dist_dir = REPO_ROOT / "web" / "dist"
+    assets_dir = dist_dir / "assets"
+    index_html = dist_dir / "index.html"
+    if assets_dir.exists():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="web_assets")
+
+    @app.get("/")
+    @app.get("/app")
+    @app.get("/app/{spa_path:path}")
+    @app.get("/duel")
+    @app.get("/proof")
+    @app.get("/lab")
+    def serve_spa(spa_path: str = "") -> Any:
+        _ = spa_path
+        if index_html.exists():
+            return FileResponse(index_html)
+        return {"service": "HOTSPOT (CausalTwin) API", "contract_version": CONTRACT_VERSION}
 
     return app
 

@@ -53,15 +53,59 @@ export function CommandPalette({ transformers }: CommandPaletteProps) {
 
               <Command.Group heading="Views" className="px-2 py-1 text-12 text-ink-tertiary">
                 <Command.Item
-                  value="view tonight fleet"
+                  value="view landing overview"
                   onSelect={() => {
                     navigate("/");
                     setCommandOpen(false);
                   }}
                   className="flex items-center justify-between px-2.5 py-2 rounded-sm6 text-13 text-ink-primary cursor-pointer aria-selected:bg-bg2"
                 >
+                  <span>Overview landing</span>
+                  <span className="mono-num text-12 text-ink-tertiary">/</span>
+                </Command.Item>
+                <Command.Item
+                  value="view tonight fleet"
+                  onSelect={() => {
+                    navigate("/app");
+                    setCommandOpen(false);
+                  }}
+                  className="flex items-center justify-between px-2.5 py-2 rounded-sm6 text-13 text-ink-primary cursor-pointer aria-selected:bg-bg2"
+                >
                   <span>Tonight fleet</span>
                   <span className="mono-num text-12 text-ink-tertiary">/app</span>
+                </Command.Item>
+                <Command.Item
+                  value="view duel"
+                  onSelect={() => {
+                    navigate("/app/duel");
+                    setCommandOpen(false);
+                  }}
+                  className="flex items-center justify-between px-2.5 py-2 rounded-sm6 text-13 text-ink-primary cursor-pointer aria-selected:bg-bg2"
+                >
+                  <span>The Duel</span>
+                  <span className="mono-num text-12 text-ink-tertiary">/app/duel</span>
+                </Command.Item>
+                <Command.Item
+                  value="view proof benchmark"
+                  onSelect={() => {
+                    navigate("/app/proof");
+                    setCommandOpen(false);
+                  }}
+                  className="flex items-center justify-between px-2.5 py-2 rounded-sm6 text-13 text-ink-primary cursor-pointer aria-selected:bg-bg2"
+                >
+                  <span>Proof and losses</span>
+                  <span className="mono-num text-12 text-ink-tertiary">/app/proof</span>
+                </Command.Item>
+                <Command.Item
+                  value="view break it lab"
+                  onSelect={() => {
+                    navigate("/app/lab");
+                    setCommandOpen(false);
+                  }}
+                  className="flex items-center justify-between px-2.5 py-2 rounded-sm6 text-13 text-ink-primary cursor-pointer aria-selected:bg-bg2"
+                >
+                  <span>Break-It Lab</span>
+                  <span className="mono-num text-12 text-ink-tertiary">/app/lab</span>
                 </Command.Item>
                 <Command.Item
                   value="toggle theme light dark"

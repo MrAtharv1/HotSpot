@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 export type AppTheme = "dark" | "light";
-export type NavSection = "tonight" | "duel" | "proof" | "lab";
+export type NavSection = "landing" | "tonight" | "duel" | "proof" | "lab" | "workorder";
 
 export interface ParsedRoute {
   section: NavSection;
@@ -14,6 +14,13 @@ export function parseRoute(pathname: string): ParsedRoute {
   if (txMatch) {
     return { section: "tonight", dtId: decodeURIComponent(txMatch[1]) };
   }
+  const woMatch = clean.match(/^\/workorder\/([^/]+)$/);
+  if (woMatch) {
+    return { section: "workorder", dtId: decodeURIComponent(woMatch[1]) };
+  }
+  if (clean === "/app") {
+    return { section: "tonight", dtId: null };
+  }
   if (clean === "/duel" || clean === "/app/duel") {
     return { section: "duel", dtId: null };
   }
@@ -23,7 +30,7 @@ export function parseRoute(pathname: string): ParsedRoute {
   if (clean === "/lab" || clean === "/app/lab") {
     return { section: "lab", dtId: null };
   }
-  return { section: "tonight", dtId: null };
+  return { section: "landing", dtId: null };
 }
 
 function getInitialTheme(): AppTheme {

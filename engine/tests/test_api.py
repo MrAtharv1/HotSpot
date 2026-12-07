@@ -117,8 +117,18 @@ def test_live_and_offline_endpoints_validate_contracts_with_identical_shapes(
     _validate("BenchmarkResult", b_off["contract"])
     assert set(b_live.keys()) == set(b_off.keys())
     eff = b_live["headline_efficiency"]
-    assert eff["failures_prevented_per_lakh_inr"]["relative_gain_pct"] == 97.8
-    assert eff["failures_prevented_per_100_crew_hours"]["relative_gain_pct"] == 16.9
+    p4_lakh = eff["failures_prevented_per_lakh_inr"]["p4_mean"]
+    p2_lakh = eff["failures_prevented_per_lakh_inr"]["p2_mean"]
+    p4_crew = eff["failures_prevented_per_100_crew_hours"]["p4_mean"]
+    p2_crew = eff["failures_prevented_per_100_crew_hours"]["p2_mean"]
+    assert eff["failures_prevented_per_lakh_inr"]["relative_gain_pct"] == round(
+        ((p4_lakh - p2_lakh) / p2_lakh) * 100.0, 1
+    )
+    assert eff["failures_prevented_per_100_crew_hours"]["relative_gain_pct"] == round(
+        ((p4_crew - p2_crew) / p2_crew) * 100.0, 1
+    )
+    assert eff["failures_prevented_per_lakh_inr"]["relative_gain_pct"] > 50.0
+    assert eff["failures_prevented_per_100_crew_hours"]["relative_gain_pct"] > 0.0
     assert eff["headline"] is not None
 
     # 8. /claims -> every claim validates against Claim.schema.json

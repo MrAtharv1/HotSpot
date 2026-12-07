@@ -1,15 +1,35 @@
 import { MotionConfig } from "motion/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { CommandPalette } from "@/components/CommandPalette";
+import { ErrorState, RouteSkeleton } from "@/components/RouteSkeleton";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { getFleet } from "@/lib/api";
 import { rankCrewQueue } from "@/lib/queue";
-import { PendingScreen } from "@/screens/PendingScreen";
-import { TonightScreen } from "@/screens/TonightScreen";
-import { TransformerScreen } from "@/screens/TransformerScreen";
 import { useAppStore } from "@/store/useAppStore";
 import type { DataSourceMode, FleetSnapshot } from "@/types/api";
+
+const LandingScreen = lazy(() =>
+  import("@/screens/LandingScreen").then((m) => ({ default: m.LandingScreen })),
+);
+const TonightScreen = lazy(() =>
+  import("@/screens/TonightScreen").then((m) => ({ default: m.TonightScreen })),
+);
+const TransformerScreen = lazy(() =>
+  import("@/screens/TransformerScreen").then((m) => ({ default: m.TransformerScreen })),
+);
+const DuelScreen = lazy(() =>
+  import("@/screens/DuelScreen").then((m) => ({ default: m.DuelScreen })),
+);
+const ProofScreen = lazy(() =>
+  import("@/screens/ProofScreen").then((m) => ({ default: m.ProofScreen })),
+);
+const LabScreen = lazy(() =>
+  import("@/screens/LabScreen").then((m) => ({ default: m.LabScreen })),
+);
+const WorkOrderScreen = lazy(() =>
+  import("@/screens/WorkOrderScreen").then((m) => ({ default: m.WorkOrderScreen })),
+);
 
 export function App() {
   const theme = useAppStore((s) => s.theme);
@@ -31,6 +51,7 @@ export function App() {
   const playProbeForDt = useAppStore((s) => s.playProbeForDt);
 
   const [fleet, setFleet] = useState<FleetSnapshot | null>(null);
+  const [fleetErr, setFleetErr] = useState<string | null>(null);
   const [sourceMode, setSourceMode] = useState<DataSourceMode>("offline");
   const [activeProbeAvailable, setActiveProbeAvailable] = useState(false);
 
@@ -38,16 +59,23 @@ export function App() {
     setSourceMode(m);
   }, []);
 
+  const loadFleet = useCallback(() => {
+    setFleetErr(null);
+    getFleet()
+      .then(({ data, mode }) => {
+        setFleet(data);
+        setSourceMode(mode);
+      })
+      .catch(() => setFleetErr("Could not load fleet"));
+  }, []);
+
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
   useEffect(() => {
-    getFleet().then(({ data, mode }) => {
-      setFleet(data);
-      setSourceMode(mode);
-    });
-  }, []);
+    loadFleet();
+  }, [loadFleet]);
 
   useEffect(() => {
     window.addEventListener("popstate", syncFromPopstate);
@@ -91,14 +119,14 @@ export function App() {
 
       if (e.key.toLowerCase() === "j") {
         e.preventDefault();
-        if (!queueOpen && !route.dtId) setQueueOpen(true);
+        if (!queueOpen && !route.dtId && route.section === "tonight") setQueueOpen(true);
         setQueueCursor(Math.min(Math.max(0, queueOrder.length - 1), queueCursor + 1));
         return;
       }
 
       if (e.key.toLowerCase() === "k") {
         e.preventDefault();
-        if (!queueOpen && !route.dtId) setQueueOpen(true);
+        if (!queueOpen && !route.dtId && route.section === "tonight") setQueueOpen(true);
         setQueueCursor(Math.max(0, queueCursor - 1));
         return;
       }
@@ -112,7 +140,13 @@ export function App() {
         return;
       }
 
-      if (route.dtId) {
+      if (route.section === "duel" && e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        toggleRevealed();
+        return;
+      }
+
+      if (route.dtId && route.section === "tonight") {
         if (e.key >= "1" && e.key <= "4") {
           setSelectedRungIndex(Number(e.key) - 1);
           return;
@@ -168,45 +202,77 @@ export function App() {
   ]);
 
   let content;
-  if (route.dtId) {
+  if (route.section === "landing") {
     content = (
-      <TransformerScreen
-        dtId={route.dtId}
-        sourceMode={sourceMode}
-        onModeUpdate={handleModeUpdate}
-        setActiveProbeAvailable={setActiveProbeAvailable}
-      />
+      <Suspense fallback={<RouteSkeleton />}>
+        <LandingScreen />
+      </Suspense>
+    );
+  } else if (route.section === "workorder" && route.dtId) {
+    content = (
+      <Suspense fallback={<RouteSkeleton />}>
+        <WorkOrderScreen dtId={route.dtId} onModeUpdate={handleModeUpdate} />
+      </Suspense>
+    );
+  } else if (route.dtId && route.section === "tonight") {
+    content = (
+      <Suspense
+        fallback={
+          <AppShell sourceMode={sourceMode}>
+            <RouteSkeleton label="Loading unit telemetry" />
+          </AppShell>
+        }
+      >
+        <TransformerScreen
+          dtId={route.dtId}
+          sourceMode={sourceMode}
+          onModeUpdate={handleModeUpdate}
+          setActiveProbeAvailable={setActiveProbeAvailable}
+        />
+      </Suspense>
     );
   } else if (route.section === "duel") {
     content = (
       <AppShell sourceMode={sourceMode}>
-        <PendingScreen title="The Duel" />
+        <Suspense fallback={<RouteSkeleton label="Loading Duel" />}>
+          <DuelScreen onModeUpdate={handleModeUpdate} />
+        </Suspense>
       </AppShell>
     );
   } else if (route.section === "proof") {
     content = (
       <AppShell sourceMode={sourceMode}>
-        <PendingScreen title="Proof & Honesty" />
+        <Suspense fallback={<RouteSkeleton label="Loading Benchmark Proof" />}>
+          <ProofScreen onModeUpdate={handleModeUpdate} />
+        </Suspense>
       </AppShell>
     );
   } else if (route.section === "lab") {
     content = (
       <AppShell sourceMode={sourceMode}>
-        <PendingScreen title="Break-It Lab" />
+        <Suspense fallback={<RouteSkeleton label="Loading Break-It Lab" />}>
+          <LabScreen onModeUpdate={handleModeUpdate} />
+        </Suspense>
+      </AppShell>
+    );
+  } else if (fleetErr) {
+    content = (
+      <AppShell sourceMode={sourceMode}>
+        <ErrorState message={fleetErr} onRetry={loadFleet} />
       </AppShell>
     );
   } else if (!fleet) {
     content = (
       <AppShell sourceMode={sourceMode}>
-        <div className="h-full w-full flex items-center justify-center text-13 text-ink-tertiary">
-          Loading fleet telemetry...
-        </div>
+        <RouteSkeleton label="Loading fleet telemetry" />
       </AppShell>
     );
   } else {
     content = (
       <AppShell sourceMode={sourceMode}>
-        <TonightScreen fleet={fleet} />
+        <Suspense fallback={<RouteSkeleton label="Loading fleet view" />}>
+          <TonightScreen fleet={fleet} />
+        </Suspense>
       </AppShell>
     );
   }

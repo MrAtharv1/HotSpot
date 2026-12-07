@@ -1,17 +1,19 @@
 import { scaleLinear } from "d3-scale";
 import { curveMonotoneX, line } from "d3-shape";
 import { RotateCcw } from "lucide-react";
-import { motion } from "motion/react";
 import { useMemo } from "react";
 import { formatCurrencyInr, HEAT_AMBER, HEAT_VERMILION, SAFE_TEAL } from "@/lib/heatColor";
 import type { ProbeResult } from "@/types/api";
 
 interface NotSurePanelProps {
   probe: ProbeResult;
+  isCannotTell: boolean;
   probePlayed: boolean;
   onPlayProbe: () => void;
   onResetProbe: () => void;
 }
+
+const DEFAULT_MOISTURE_PROBE_COST_INR = 2500;
 
 function getProbeButtonLabel(probeType: string): string {
   if (probeType === "probe_oil_moisture") return "Run oil moisture probe";
@@ -21,11 +23,13 @@ function getProbeButtonLabel(probeType: string): string {
 
 export function NotSurePanel({
   probe,
+  isCannotTell,
   probePlayed,
   onPlayProbe,
   onResetProbe,
 }: NotSurePanelProps) {
   const isProposal = "status" in probe && probe.status === "cannot_tell";
+  const showPanel = isCannotTell || isProposal;
 
   const w = 320;
   const h = 112;
@@ -67,7 +71,13 @@ export function NotSurePanel({
     };
   }, [probePlayed, xScale, yScale]);
 
-  if (!isProposal) return null;
+  if (!showPanel) return null;
+
+  const probeType = isProposal ? probe.proposed_probe : "probe_oil_moisture";
+  const probeCostInr = isProposal ? probe.estimated_cost_inr : DEFAULT_MOISTURE_PROBE_COST_INR;
+  const hypothesisLabel = isProposal
+    ? probe.competing_hypotheses[0]?.split(" ").slice(0, 3).join(" ")
+    : "Dry paper vs moisture";
 
   return (
     <div className="p-4 hairline-b space-y-3 bg-bg1">
@@ -97,38 +107,53 @@ export function NotSurePanel({
       <div className="rounded-sm6 bg-bg0 hairline p-2.5">
         <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-[108px]">
           <line x1="10" x2={w - 10} y1={h - 14} y2={h - 14} stroke="var(--border)" strokeWidth={1} />
-          <motion.path
-            d={curves.dry}
-            fill="none"
-            stroke={SAFE_TEAL}
-            strokeWidth={1.5}
-            strokeOpacity={probePlayed ? 0.3 : 0.9}
-            animate={{ d: curves.dry, opacity: probePlayed ? 0.35 : 0.9 }}
-            transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
-          />
-          <motion.path
-            d={curves.cooling}
-            fill="none"
-            stroke={HEAT_AMBER}
-            strokeWidth={1.5}
-            strokeDasharray="3 3"
-            animate={{ d: curves.cooling, opacity: probePlayed ? 0.25 : 0.85 }}
-            transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
-          />
-          <motion.path
-            d={curves.latent}
-            fill="none"
-            stroke={HEAT_VERMILION}
-            strokeWidth={probePlayed ? 2.25 : 1.5}
-            animate={{ d: curves.latent, opacity: 1 }}
-            transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
-          />
+          {curves.dry && (
+            <path
+              d={curves.dry}
+              fill="none"
+              stroke={SAFE_TEAL}
+              strokeWidth={1.5}
+              style={{
+                opacity: probePlayed ? 0.35 : 0.9,
+                transition: "opacity 200ms cubic-bezier(0.2, 0, 0, 1)",
+              }}
+            />
+          )}
+          {curves.cooling && (
+            <path
+              d={curves.cooling}
+              fill="none"
+              stroke={HEAT_AMBER}
+              strokeWidth={1.5}
+              strokeDasharray="3 3"
+              style={{
+                opacity: probePlayed ? 0.25 : 0.85,
+                transition: "opacity 200ms cubic-bezier(0.2, 0, 0, 1)",
+              }}
+            />
+          )}
+          {curves.latent && (
+            <path
+              d={curves.latent}
+              fill="none"
+              stroke={HEAT_VERMILION}
+              strokeWidth={probePlayed ? 2.25 : 1.5}
+              style={{
+                opacity: 1,
+                transition: "stroke-width 200ms cubic-bezier(0.2, 0, 0, 1)",
+              }}
+            />
+          )}
         </svg>
 
-        <div className="mt-1.5 flex items-center justify-between text-12 text-ink-tertiary">
-          <span>{probe.competing_hypotheses[0]?.split(" ").slice(0, 3).join(" ")}</span>
+        <div className="mt-1.5 flex items-center justify-between text-12 text-ink-secondary">
+          <span>{hypothesisLabel}</span>
           <span style={{ color: probePlayed ? HEAT_VERMILION : HEAT_AMBER }}>
-            {probePlayed ? "Latent fault confirmed" : "Press Space to test"}
+            {probePlayed
+              ? "Latent fault confirmed"
+              : isProposal
+                ? "Press Space to test"
+                : "Low VOI · Space to test"}
           </span>
         </div>
       </div>
@@ -145,10 +170,10 @@ export function NotSurePanel({
         }`}
       >
         <span>
-          {probePlayed ? "Probe completed" : getProbeButtonLabel(probe.proposed_probe)}
+          {probePlayed ? "Probe completed" : getProbeButtonLabel(probeType)}
         </span>
         <span className="mono-num px-1.5 py-0.5 rounded-sm6 bg-bg1 hairline text-12 text-ink-secondary">
-          {`SC · ₹${formatCurrencyInr(probe.estimated_cost_inr)}`}
+          {`SC · ₹${formatCurrencyInr(probeCostInr)}`}
         </span>
       </button>
     </div>

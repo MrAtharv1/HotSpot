@@ -13,11 +13,21 @@ interface TonightScreenProps {
 interface PositionedNode {
   row: FleetTransformer;
   lane: number;
-  nx: number;
+  colFrac: number;
   ny: number;
 }
 
 const LANE_COUNT = 8;
+const LEFT_GUTTER_PX = 58;
+const RIGHT_PAD_PX = 14;
+
+function getDotXY(node: PositionedNode, width: number, height: number): { x: number; y: number } {
+  const usableW = Math.max(40, width - LEFT_GUTTER_PX - RIGHT_PAD_PX);
+  return {
+    x: LEFT_GUTTER_PX + node.colFrac * usableW,
+    y: node.ny * height,
+  };
+}
 
 export function TonightScreen({ fleet }: TonightScreenProps) {
   const navigate = useAppStore((s) => s.navigate);
@@ -56,9 +66,9 @@ export function TonightScreen({ fleet }: TonightScreenProps) {
       const lane = Math.floor(idx / perLane);
       const col = idx % perLane;
       const laneSpan = Math.max(1, perLane - 1);
-      const nx = 0.06 + (col / laneSpan) * 0.88;
+      const colFrac = perLane <= 1 ? 0.5 : col / laneSpan;
       const ny = 0.24 + (lane / Math.max(1, LANE_COUNT - 1)) * 0.68;
-      return { row, lane, nx, ny };
+      return { row, lane, colFrac, ny };
     });
   }, [fleet.transformers]);
 
@@ -68,6 +78,9 @@ export function TonightScreen({ fleet }: TonightScreenProps) {
       cur.row.inferred_hotspot_c > best.row.inferred_hotspot_c ? cur : best,
     );
   }, [nodes]);
+  const hottestPos = hottestNode
+    ? getDotXY(hottestNode, canvasSize.width, canvasSize.height)
+    : null;
 
   // Dismiss ghost coach on completion or first interaction
   useEffect(() => {
@@ -129,19 +142,18 @@ export function TonightScreen({ fleet }: TonightScreenProps) {
         ctx.strokeStyle = lineInk;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(width * 0.04, y);
+        ctx.moveTo(52, y);
         ctx.lineTo(width * 0.96, y);
         ctx.stroke();
 
         ctx.fillStyle = labelInk;
-        ctx.fillText(`F-${String(lane + 1).padStart(2, "0")}`, 14, y - 6);
+        ctx.fillText(`F-${String(lane + 1).padStart(2, "0")}`, 14, y + 4);
       }
 
       // Draw transformer field dots
       for (let i = 0; i < nodes.length; i += 1) {
         const node = nodes[i];
-        const x = node.nx * width;
-        const y = node.ny * height;
+        const { x, y } = getDotXY(node, width, height);
         const t = node.row;
 
         const isUncertain = t.epistemic_state === "cannot_tell_probe_needed";
@@ -212,8 +224,9 @@ export function TonightScreen({ fleet }: TonightScreenProps) {
     let best: PositionedNode | null = null;
     let bestDist = 14;
     for (const node of nodes) {
-      const dx = node.nx * canvasSize.width - mx;
-      const dy = node.ny * canvasSize.height - my;
+      const pos = getDotXY(node, canvasSize.width, canvasSize.height);
+      const dx = pos.x - mx;
+      const dy = pos.y - my;
       const d = Math.hypot(dx, dy);
       if (d < bestDist) {
         bestDist = d;
@@ -221,10 +234,11 @@ export function TonightScreen({ fleet }: TonightScreenProps) {
       }
     }
     if (best) {
+      const pos = getDotXY(best, canvasSize.width, canvasSize.height);
       setHoverInfo({
         row: best.row,
-        px: best.nx * canvasSize.width,
-        py: best.ny * canvasSize.height,
+        px: pos.x,
+        py: pos.y,
       });
     } else {
       setHoverInfo(null);
@@ -314,17 +328,17 @@ export function TonightScreen({ fleet }: TonightScreenProps) {
         )}
 
         {/* First-Run Ghost Cursor Coach (zero modal, travels once & fades) */}
-        {showGhost && hottestNode && (
+        {showGhost && hottestPos && (
           <motion.div
             initial={{
               opacity: 0,
-              x: canvasSize.width * 0.16,
+              x: Math.max(LEFT_GUTTER_PX, canvasSize.width * 0.18),
               y: canvasSize.height * 0.22,
             }}
             animate={{
               opacity: [0, 0.9, 0.9, 0],
-              x: hottestNode.nx * canvasSize.width,
-              y: hottestNode.ny * canvasSize.height,
+              x: hottestPos.x,
+              y: hottestPos.y,
             }}
             transition={{
               duration: 3.1,
