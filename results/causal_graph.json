@@ -1,0 +1,253 @@
+{
+  "schema_version": "1.0.0",
+  "provenance": "MEASURED",
+  "git_hash": "uncommitted",
+  "seed": 42,
+  "method_used": "tigramite.LPCMCI",
+  "fallback_triggered": false,
+  "fallback_reason": null,
+  "bootstrap_config": {
+    "n_resamples": 15,
+    "block_hours": 5.0,
+    "block_steps": 20,
+    "retention_threshold": 0.7
+  },
+  "regime_invariance": {
+    "cdnod_ran": true,
+    "cdnod_error": null,
+    "cdnod_regime_linked_vars": [
+      "ambient_c",
+      "hour_of_day",
+      "imbalance"
+    ],
+    "chow_f_stat": 13.1845,
+    "chow_p_value": 0.0,
+    "chow_df1": 18,
+    "chow_df2": 1854,
+    "regime_shift_detected": true
+  },
+  "nodes": [
+    {
+      "id": "load_current_k_eff",
+      "role": "physics_driver",
+      "exogenous": false
+    },
+    {
+      "id": "physics_theta_o_c",
+      "role": "physics_state",
+      "exogenous": false
+    },
+    {
+      "id": "physics_theta_h_c",
+      "role": "physics_state",
+      "exogenous": false
+    },
+    {
+      "id": "latent_moisture",
+      "role": "latent_unobserved",
+      "exogenous": true
+    },
+    {
+      "id": "failure_hazard",
+      "role": "physics_state",
+      "exogenous": false
+    },
+    {
+      "id": "residual",
+      "role": "residual_target",
+      "exogenous": false
+    },
+    {
+      "id": "voltage_sag",
+      "role": "candidate_driver",
+      "exogenous": false
+    },
+    {
+      "id": "imbalance",
+      "role": "candidate_driver",
+      "exogenous": false
+    },
+    {
+      "id": "neutral_current",
+      "role": "candidate_driver",
+      "exogenous": false
+    },
+    {
+      "id": "hour_of_day",
+      "role": "exogenous_time_weather",
+      "exogenous": true
+    },
+    {
+      "id": "regime_index",
+      "role": "exogenous_time_weather",
+      "exogenous": true
+    },
+    {
+      "id": "ambient_c",
+      "role": "exogenous_time_weather",
+      "exogenous": true
+    }
+  ],
+  "edges": [
+    {
+      "source": "load_current_k_eff",
+      "target": "physics_theta_o_c",
+      "lag": 1,
+      "edge_mark": "-->",
+      "status": "PHYSICS_FIXED",
+      "bootstrap_freq": 1.0,
+      "mean_effect": null,
+      "rationale": "Known IEC 60076-7 / IEEE C57.91 I^2*R oil heating mechanism (fixed)."
+    },
+    {
+      "source": "ambient_c",
+      "target": "physics_theta_o_c",
+      "lag": 0,
+      "edge_mark": "-->",
+      "status": "PHYSICS_FIXED",
+      "bootstrap_freq": 1.0,
+      "mean_effect": null,
+      "rationale": "Known thermal boundary condition: ambient temperature sets baseline oil temp (fixed)."
+    },
+    {
+      "source": "load_current_k_eff",
+      "target": "physics_theta_h_c",
+      "lag": 0,
+      "edge_mark": "-->",
+      "status": "PHYSICS_FIXED",
+      "bootstrap_freq": 1.0,
+      "mean_effect": null,
+      "rationale": "Known fast winding hot-spot gradient H*g_r*K^y (fixed)."
+    },
+    {
+      "source": "physics_theta_o_c",
+      "target": "physics_theta_h_c",
+      "lag": 0,
+      "edge_mark": "-->",
+      "status": "PHYSICS_FIXED",
+      "bootstrap_freq": 1.0,
+      "mean_effect": null,
+      "rationale": "Known definition theta_h = theta_o + delta_theta_h (fixed)."
+    },
+    {
+      "source": "latent_moisture",
+      "target": "failure_hazard",
+      "lag": 0,
+      "edge_mark": "-->",
+      "status": "UNVERIFIED_PRIOR",
+      "bootstrap_freq": 0.0,
+      "mean_effect": null,
+      "rationale": "Domain prior (unverified by meter data): internal paper moisture accelerates ageing and depresses bubble onset without creating a thermal residual."
+    },
+    {
+      "source": "ambient_c",
+      "target": "voltage_sag",
+      "lag": 1,
+      "edge_mark": "-->",
+      "status": "DISCOVERED",
+      "bootstrap_freq": 1.0,
+      "mean_effect": 0.10312,
+      "rationale": "Residual-layer edge retained in 100% of 5h block bootstraps via tigramite.LPCMCI (mean partial corr +0.103)."
+    },
+    {
+      "source": "hour_of_day",
+      "target": "neutral_current",
+      "lag": 1,
+      "edge_mark": "-->",
+      "status": "DISCOVERED",
+      "bootstrap_freq": 1.0,
+      "mean_effect": 0.18262,
+      "rationale": "Residual-layer edge retained in 100% of 5h block bootstraps via tigramite.LPCMCI (mean partial corr +0.183)."
+    },
+    {
+      "source": "hour_of_day",
+      "target": "residual",
+      "lag": 1,
+      "edge_mark": "-->",
+      "status": "DISCOVERED",
+      "bootstrap_freq": 1.0,
+      "mean_effect": 0.08999,
+      "rationale": "Residual-layer edge retained in 100% of 5h block bootstraps via tigramite.LPCMCI (mean partial corr +0.090)."
+    },
+    {
+      "source": "imbalance",
+      "target": "neutral_current",
+      "lag": 1,
+      "edge_mark": "-->",
+      "status": "DISCOVERED",
+      "bootstrap_freq": 0.9333,
+      "mean_effect": -0.11066,
+      "rationale": "Residual-layer edge retained in 93% of 5h block bootstraps via tigramite.LPCMCI (mean partial corr -0.111)."
+    },
+    {
+      "source": "neutral_current",
+      "target": "imbalance",
+      "lag": 1,
+      "edge_mark": "-->",
+      "status": "DISCOVERED",
+      "bootstrap_freq": 1.0,
+      "mean_effect": -0.11,
+      "rationale": "Residual-layer edge retained in 100% of 5h block bootstraps via tigramite.LPCMCI (mean partial corr -0.110)."
+    },
+    {
+      "source": "neutral_current",
+      "target": "voltage_sag",
+      "lag": 0,
+      "edge_mark": "-->",
+      "status": "DISCOVERED",
+      "bootstrap_freq": 0.8,
+      "mean_effect": 0.24696,
+      "rationale": "Residual-layer edge retained in 80% of 5h block bootstraps via tigramite.LPCMCI (mean partial corr +0.247)."
+    },
+    {
+      "source": "regime_index",
+      "target": "imbalance",
+      "lag": 1,
+      "edge_mark": "-->",
+      "status": "DISCOVERED",
+      "bootstrap_freq": 0.8,
+      "mean_effect": 0.08563,
+      "rationale": "Residual-layer edge retained in 80% of 5h block bootstraps via tigramite.LPCMCI (mean partial corr +0.086)."
+    },
+    {
+      "source": "residual",
+      "target": "imbalance",
+      "lag": 1,
+      "edge_mark": "-->",
+      "status": "DISCOVERED",
+      "bootstrap_freq": 0.8667,
+      "mean_effect": 0.08576,
+      "rationale": "Residual-layer edge retained in 87% of 5h block bootstraps via tigramite.LPCMCI (mean partial corr +0.086)."
+    },
+    {
+      "source": "voltage_sag",
+      "target": "imbalance",
+      "lag": 1,
+      "edge_mark": "-->",
+      "status": "DISCOVERED",
+      "bootstrap_freq": 0.9333,
+      "mean_effect": -0.08179,
+      "rationale": "Residual-layer edge retained in 93% of 5h block bootstraps via tigramite.LPCMCI (mean partial corr -0.082)."
+    },
+    {
+      "source": "voltage_sag",
+      "target": "neutral_current",
+      "lag": 1,
+      "edge_mark": "-->",
+      "status": "DISCOVERED",
+      "bootstrap_freq": 0.9333,
+      "mean_effect": 0.24578,
+      "rationale": "Residual-layer edge retained in 93% of 5h block bootstraps via tigramite.LPCMCI (mean partial corr +0.246)."
+    },
+    {
+      "source": "voltage_sag",
+      "target": "residual",
+      "lag": 1,
+      "edge_mark": "-->",
+      "status": "DISCOVERED",
+      "bootstrap_freq": 0.7333,
+      "mean_effect": 0.11941,
+      "rationale": "Residual-layer edge retained in 73% of 5h block bootstraps via tigramite.LPCMCI (mean partial corr +0.119)."
+    }
+  ]
+}

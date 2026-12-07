@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560">
+<style>
+  text { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #18181b; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .muted { fill: #52525b; font-size: 11px; }
+  .title { font-size: 16px; font-weight: 600; }
+  .panel { font-size: 12.5px; font-weight: 600; }
+  .grid { stroke: #e4e4e7; stroke-width: 1; }
+  .axis { stroke: #a1a1aa; stroke-width: 1.2; }
+</style>
+<rect width="980" height="560" fill="#ffffff" />
+<text x="72" y="30" class="title">HOTSPOT (CausalTwin) — Canonical Scenarios &amp; Failure-Rate Sensitivity</text>
+<text x="72" y="49" class="muted">Mean expected failures prevented per scenario (top) and across 5% / 10% / 15% annual failure rates (bottom)</text>
+<rect x="72.0" y="60" width="12" height="10" fill="#71717a" rx="2" />
+<text x="88.0" y="69" class="muted">P1 Thresh</text>
+<rect x="188.0" y="60" width="12" height="10" fill="#d97706" rx="2" />
+<text x="204.0" y="69" class="muted">P2 SHAP</text>
+<rect x="304.0" y="60" width="12" height="10" fill="#ea580c" rx="2" />
+<text x="320.0" y="69" class="muted">P3 L1-CF</text>
+<rect x="420.0" y="60" width="12" height="10" fill="#16a34a" rx="2" />
+<text x="436.0" y="69" class="muted">P4 CausalTwin</text>
+<rect x="536.0" y="60" width="12" height="10" fill="#18181b" rx="2" />
+<text x="552.0" y="69" class="muted">P5 Oracle</text>
+<line x1="72" y1="284.0" x2="944" y2="284.0" class="grid" />
+<text x="64" y="288.0" text-anchor="end" class="muted mono">0.000</text>
+<line x1="72" y1="184.0" x2="944" y2="184.0" class="grid" />
+<text x="64" y="188.0" text-anchor="end" class="muted mono">0.007</text>
+<line x1="72" y1="84.0" x2="944" y2="84.0" class="grid" />
+<text x="64" y="88.0" text-anchor="end" class="muted mono">0.015</text>
+<rect x="81.0" y="284.0" width="20.0" height="0.0" fill="#71717a" rx="1.5" />
+<rect x="103.0" y="284.0" width="20.0" height="0.0" fill="#d97706" rx="1.5" />
+<rect x="125.0" y="284.0" width="20.0" height="0.0" fill="#ea580c" rx="1.5" />
+<rect x="147.0" y="284.0" width="20.0" height="0.0" fill="#16a34a" rx="1.5" />
+<rect x="169.0" y="284.0" width="20.0" height="0.0" fill="#18181b" rx="1.5" />
+<text x="144.7" y="300.0" text-anchor="middle" class="muted mono">benign_spike</text>
+<rect x="226.3" y="110.1" width="20.0" height="173.9" fill="#71717a" rx="1.5" />
+<rect x="248.3" y="118.1" width="20.0" height="165.9" fill="#d97706" rx="1.5" />
+<rect x="270.3" y="131.0" width="20.0" height="153.0" fill="#ea580c" rx="1.5" />
+<rect x="292.3" y="111.9" width="20.0" height="172.1" fill="#16a34a" rx="1.5" />
+<rect x="314.3" y="116.7" width="20.0" height="167.3" fill="#18181b" rx="1.5" />
+<text x="290.0" y="300.0" text-anchor="middle" class="muted mono">shap_trap</text>
+<rect x="371.7" y="276.7" width="20.0" height="7.3" fill="#71717a" rx="1.5" />
+<rect x="393.7" y="277.1" width="20.0" height="6.9" fill="#d97706" rx="1.5" />
+<rect x="415.7" y="279.2" width="20.0" height="4.8" fill="#ea580c" rx="1.5" />
+<rect x="437.7" y="270.7" width="20.0" height="13.3" fill="#16a34a" rx="1.5" />
+<rect x="459.7" y="271.5" width="20.0" height="12.5" fill="#18181b" rx="1.5" />
+<text x="435.3" y="300.0" text-anchor="middle" class="muted mono">heatwave_cluster</text>
+<rect x="517.0" y="279.3" width="20.0" height="4.7" fill="#71717a" rx="1.5" />
+<rect x="539.0" y="275.5" width="20.0" height="8.5" fill="#d97706" rx="1.5" />
+<rect x="561.0" y="276.3" width="20.0" height="7.7" fill="#ea580c" rx="1.5" />
+<rect x="583.0" y="278.2" width="20.0" height="5.8" fill="#16a34a" rx="1.5" />
+<rect x="605.0" y="272.3" width="20.0" height="11.7" fill="#18181b" rx="1.5" />
+<text x="580.7" y="300.0" text-anchor="middle" class="muted mono">cooling_degraded</text>
+<rect x="662.3" y="284.0" width="20.0" height="0.0" fill="#71717a" rx="1.5" />
+<rect x="684.3" y="281.3" width="20.0" height="2.7" fill="#d97706" rx="1.5" />
+<rect x="706.3" y="283.5" width="20.0" height="0.5" fill="#ea580c" rx="1.5" />
+<rect x="728.3" y="284.0" width="20.0" height="0.0" fill="#16a34a" rx="1.5" />
+<rect x="750.3" y="278.1" width="20.0" height="5.9" fill="#18181b" rx="1.5" />
+<text x="726.0" y="300.0" text-anchor="middle" class="muted mono">moisture_silent</text>
+<rect x="807.7" y="284.0" width="20.0" height="0.0" fill="#71717a" rx="1.5" />
+<rect x="829.7" y="257.3" width="20.0" height="26.7" fill="#d97706" rx="1.5" />
+<rect x="851.7" y="248.1" width="20.0" height="35.9" fill="#ea580c" rx="1.5" />
+<rect x="873.7" y="234.7" width="20.0" height="49.3" fill="#16a34a" rx="1.5" />
+<rect x="895.7" y="236.2" width="20.0" height="47.8" fill="#18181b" rx="1.5" />
+<text x="871.3" y="300.0" text-anchor="middle" class="muted mono">ct_error</text>
+<rect x="72" y="84.0" width="872" height="200.0" fill="none" class="axis" />
+<text x="72" y="346.0" class="panel">Fleet Failure-Rate Sensitivity (5% / 10% / 15% Annual Baseline)</text>
+<line x1="72" y1="501.0" x2="944" y2="501.0" class="grid" />
+<text x="64" y="505.0" text-anchor="end" class="muted mono">0.00</text>
+<line x1="72" y1="428.5" x2="944" y2="428.5" class="grid" />
+<text x="64" y="432.5" text-anchor="end" class="muted mono">0.19</text>
+<line x1="72" y1="356.0" x2="944" y2="356.0" class="grid" />
+<text x="64" y="360.0" text-anchor="end" class="muted mono">0.37</text>
+<rect x="92.0" y="470.0" width="32.0" height="31.0" fill="#71717a" rx="2" />
+<rect x="128.0" y="470.6" width="32.0" height="30.4" fill="#d97706" rx="2" />
+<rect x="164.0" y="471.1" width="32.0" height="29.9" fill="#ea580c" rx="2" />
+<rect x="200.0" y="467.3" width="32.0" height="33.7" fill="#16a34a" rx="2" />
+<rect x="236.0" y="460.3" width="32.0" height="40.7" fill="#18181b" rx="2" />
+<text x="217.3" y="517.0" text-anchor="middle" class="muted mono">5pct annual rate</text>
+<rect x="382.7" y="443.4" width="32.0" height="57.6" fill="#71717a" rx="2" />
+<rect x="418.7" y="441.3" width="32.0" height="59.7" fill="#d97706" rx="2" />
+<rect x="454.7" y="442.7" width="32.0" height="58.3" fill="#ea580c" rx="2" />
+<rect x="490.7" y="434.0" width="32.0" height="67.0" fill="#16a34a" rx="2" />
+<rect x="526.7" y="422.0" width="32.0" height="79.0" fill="#18181b" rx="2" />
+<text x="508.0" y="517.0" text-anchor="middle" class="muted mono">10pct annual rate</text>
+<rect x="673.3" y="410.2" width="32.0" height="90.8" fill="#71717a" rx="2" />
+<rect x="709.3" y="409.7" width="32.0" height="91.3" fill="#d97706" rx="2" />
+<rect x="745.3" y="409.9" width="32.0" height="91.1" fill="#ea580c" rx="2" />
+<rect x="781.3" y="400.9" width="32.0" height="100.1" fill="#16a34a" rx="2" />
+<rect x="817.3" y="374.9" width="32.0" height="126.1" fill="#18181b" rx="2" />
+<text x="798.7" y="517.0" text-anchor="middle" class="muted mono">15pct annual rate</text>
+<rect x="72" y="356.0" width="872" height="145.0" fill="none" class="axis" />
+<text x="72" y="544" class="muted mono">git=uncommitted | SIMULATOR ASSUMPTION | pre-registered docs/BENCH_PROTOCOL.md</text>
+</svg>

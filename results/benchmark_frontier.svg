@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560">
+<style>
+  text { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; fill: #18181b; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .muted { fill: #52525b; font-size: 11px; }
+  .title { font-size: 16px; font-weight: 600; }
+  .panel { font-size: 12.5px; font-weight: 600; }
+  .grid { stroke: #e4e4e7; stroke-width: 1; }
+  .ci { stroke: #18181b; stroke-width: 1.6; }
+</style>
+<rect width="980" height="560" fill="#ffffff" />
+<text x="32" y="30" class="title">HOTSPOT (CausalTwin) — Phase 6 Policy Benchmark (Fixed 24 Crew-Hours)</text>
+<text x="32" y="49" class="muted">MEASURED on SIMULATOR ASSUMPTION (30 paired seeds, 10%/yr baseline) | Headline P4-P2 delta: +0.0189 [+0.0114, +0.0283] (+12.3%)</text>
+<text x="210.0" y="82" class="panel">Expected Failures Prevented (95% CI)</text>
+<text x="603.0" y="82" class="panel">False-Alarm Truck Rolls (lower is better)</text>
+<line x1="210.0" y1="98.0" x2="210.0" y2="494.0" class="grid" />
+<text x="210.0" y="510.0" text-anchor="middle" class="muted mono">0.00</text>
+<line x1="603.0" y1="98.0" x2="603.0" y2="494.0" class="grid" />
+<text x="603.0" y="510.0" text-anchor="middle" class="muted mono">0.0</text>
+<line x1="378.5" y1="98.0" x2="378.5" y2="494.0" class="grid" />
+<text x="378.5" y="510.0" text-anchor="middle" class="muted mono">0.12</text>
+<line x1="771.5" y1="98.0" x2="771.5" y2="494.0" class="grid" />
+<text x="771.5" y="510.0" text-anchor="middle" class="muted mono">1.7</text>
+<line x1="547.0" y1="98.0" x2="547.0" y2="494.0" class="grid" />
+<text x="547.0" y="510.0" text-anchor="middle" class="muted mono">0.25</text>
+<line x1="940.0" y1="98.0" x2="940.0" y2="494.0" class="grid" />
+<text x="940.0" y="510.0" text-anchor="middle" class="muted mono">3.4</text>
+<text x="200.0" y="113.0" text-anchor="end" class="muted mono">P0_do_nothing</text>
+<rect x="210.0" y="98.0" width="0.0" height="22.0" fill="#a1a1aa" rx="2" />
+<line x1="210.0" y1="109.0" x2="210.0" y2="109.0" class="ci" />
+<text x="216.0" y="113.0" class="muted mono">0.000</text>
+<rect x="603.0" y="98.0" width="0.0" height="22.0" fill="#a1a1aa" opacity="0.85" rx="2" />
+<line x1="603.0" y1="109.0" x2="603.0" y2="109.0" class="ci" />
+<text x="609.0" y="113.0" class="muted mono">0.00</text>
+<text x="200.0" y="157.0" text-anchor="end" class="muted mono">P1_threshold_80pct</text>
+<rect x="210.0" y="142.0" width="202.2" height="22.0" fill="#71717a" rx="2" />
+<line x1="400.2" y1="153.0" x2="423.8" y2="153.0" class="ci" />
+<text x="429.8" y="157.0" class="muted mono">0.148</text>
+<rect x="603.0" y="142.0" width="143.7" height="22.0" fill="#71717a" opacity="0.85" rx="2" />
+<line x1="697.7" y1="153.0" x2="798.9" y2="153.0" class="ci" />
+<text x="804.9" y="157.0" class="muted mono">1.47</text>
+<text x="200.0" y="201.0" text-anchor="end" class="muted mono">P2_lgbm_treeshap</text>
+<rect x="210.0" y="186.0" width="209.4" height="22.0" fill="#d97706" rx="2" />
+<line x1="404.2" y1="197.0" x2="432.4" y2="197.0" class="ci" />
+<text x="438.4" y="201.0" class="muted mono">0.154</text>
+<rect x="603.0" y="186.0" width="209.0" height="22.0" fill="#d97706" opacity="0.85" rx="2" />
+<line x1="763.0" y1="197.0" x2="861.0" y2="197.0" class="ci" />
+<text x="867.0" y="201.0" class="muted mono">2.13</text>
+<text x="200.0" y="245.0" text-anchor="end" class="muted mono">P3_unconstrained_l1_cf</text>
+<rect x="210.0" y="230.0" width="204.7" height="22.0" fill="#ea580c" rx="2" />
+<line x1="402.5" y1="241.0" x2="426.9" y2="241.0" class="ci" />
+<text x="432.9" y="245.0" class="muted mono">0.150</text>
+<rect x="603.0" y="230.0" width="235.1" height="22.0" fill="#ea580c" opacity="0.85" rx="2" />
+<line x1="792.3" y1="241.0" x2="883.8" y2="241.0" class="ci" />
+<text x="889.8" y="245.0" class="muted mono">2.40</text>
+<text x="200.0" y="289.0" text-anchor="end" class="muted mono">P4_no_physics_prior</text>
+<rect x="210.0" y="274.0" width="235.5" height="22.0" fill="#60a5fa" rx="2" />
+<line x1="438.3" y1="285.0" x2="452.8" y2="285.0" class="ci" />
+<text x="458.8" y="289.0" class="muted mono">0.173</text>
+<rect x="603.0" y="274.0" width="45.7" height="22.0" fill="#60a5fa" opacity="0.85" rx="2" />
+<line x1="629.1" y1="285.0" x2="668.3" y2="285.0" class="ci" />
+<text x="674.3" y="289.0" class="muted mono">0.47</text>
+<text x="200.0" y="333.0" text-anchor="end" class="muted mono">P4_no_ensemble</text>
+<rect x="210.0" y="318.0" width="236.7" height="22.0" fill="#3b82f6" rx="2" />
+<line x1="439.5" y1="329.0" x2="453.8" y2="329.0" class="ci" />
+<text x="459.8" y="333.0" class="muted mono">0.174</text>
+<rect x="603.0" y="318.0" width="117.6" height="22.0" fill="#3b82f6" opacity="0.85" rx="2" />
+<line x1="681.3" y1="329.0" x2="766.3" y2="329.0" class="ci" />
+<text x="772.3" y="333.0" class="muted mono">1.20</text>
+<text x="200.0" y="377.0" text-anchor="end" class="muted mono">P4_no_probe_planner</text>
+<rect x="210.0" y="362.0" width="235.8" height="22.0" fill="#2563eb" rx="2" />
+<line x1="438.5" y1="373.0" x2="453.1" y2="373.0" class="ci" />
+<text x="459.1" y="377.0" class="muted mono">0.173</text>
+<rect x="603.0" y="362.0" width="9.8" height="22.0" fill="#2563eb" opacity="0.85" rx="2" />
+<line x1="603.0" y1="373.0" x2="622.6" y2="373.0" class="ci" />
+<text x="628.6" y="377.0" class="muted mono">0.10</text>
+<text x="200.0" y="421.0" text-anchor="end" class="muted mono">P4_causaltwin</text>
+<rect x="210.0" y="406.0" width="235.2" height="22.0" fill="#16a34a" rx="2" />
+<line x1="437.9" y1="417.0" x2="452.5" y2="417.0" class="ci" />
+<text x="458.5" y="421.0" class="muted mono">0.173</text>
+<rect x="603.0" y="406.0" width="107.8" height="22.0" fill="#16a34a" opacity="0.85" rx="2" />
+<line x1="681.4" y1="417.0" x2="736.9" y2="417.0" class="ci" />
+<text x="742.9" y="421.0" class="muted mono">1.10</text>
+<text x="200.0" y="465.0" text-anchor="end" class="muted mono">P5_oracle</text>
+<rect x="210.0" y="450.0" width="277.3" height="22.0" fill="#18181b" rx="2" />
+<line x1="472.9" y1="461.0" x2="503.0" y2="461.0" class="ci" />
+<text x="509.0" y="465.0" class="muted mono">0.204</text>
+<rect x="603.0" y="450.0" width="0.0" height="22.0" fill="#18181b" opacity="0.85" rx="2" />
+<line x1="603.0" y1="461.0" x2="603.0" y2="461.0" class="ci" />
+<text x="609.0" y="465.0" class="muted mono">0.00</text>
+<text x="32" y="544" class="muted mono">git=uncommitted | seeds=100..129 | where_we_lose entries=12 | SIMULATOR ASSUMPTION</text>
+</svg>

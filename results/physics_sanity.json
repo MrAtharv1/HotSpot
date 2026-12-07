@@ -1,0 +1,19 @@
+{
+  "provenance": "MEASURED_ON_SCENARIO_FORCING",
+  "generated_utc": "2026-12-07T15:18:54.314360+00:00",
+  "git_hash": "uncommitted",
+  "seed": 42,
+  "rated_kva": 100.0,
+  "rated_lv_current_a": 139.121,
+  "peak_ambient_c": 45.0,
+  "peak_k_balanced": 1.068,
+  "peak_k_eff": 1.254,
+  "iec_peak_top_oil_c": 108.43,
+  "iec_peak_hotspot_c": 140.83,
+  "ieee_peak_top_oil_c": 104.99,
+  "ieee_peak_hotspot_c": 137.71,
+  "iec_equiv_ageing_hours": 532.52,
+  "ieee_equiv_ageing_hours": 69.83,
+  "fleet_1000_iec_ms": 7.58,
+  "fleet_1000_ieee_ms": 7.33
+}

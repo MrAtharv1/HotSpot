@@ -1,0 +1,128 @@
+{
+  "contract_version": "1.0.0",
+  "provenance": "MEASURED",
+  "simulator_assumption": true,
+  "assumption_notice": "SIMULATOR ASSUMPTION: hidden latents, failure hazard, and counterfactual outcomes are synthetic world-model assumptions, not field-proven utility measurements.",
+  "git_hash": "uncommitted",
+  "seed": 100,
+  "baseline_annual_failure_rate": 0.1,
+  "policies": [
+    {
+      "policy_id": "P1_threshold_80pct",
+      "policy_type": "threshold",
+      "failures_prevented": 0.148464,
+      "total_cost_inr": 32366.666667,
+      "total_crew_hours": 23.933333,
+      "failures_prevented_per_lakh_inr": 0.46732,
+      "failures_prevented_per_100_crew_hours": 0.620343,
+      "false_alarm_dispatches": 1,
+      "abstention_rate": 0.0
+    },
+    {
+      "policy_id": "P2_lgbm_treeshap",
+      "policy_type": "correlation_ml",
+      "failures_prevented": 0.153793,
+      "total_cost_inr": 66883.333333,
+      "total_crew_hours": 23.45,
+      "failures_prevented_per_lakh_inr": 0.237107,
+      "failures_prevented_per_100_crew_hours": 0.656563,
+      "false_alarm_dispatches": 2,
+      "abstention_rate": 0.0
+    },
+    {
+      "policy_id": "P3_unconstrained_l1_cf",
+      "policy_type": "correlation_ml",
+      "failures_prevented": 0.150339,
+      "total_cost_inr": 64533.333333,
+      "total_crew_hours": 23.533333,
+      "failures_prevented_per_lakh_inr": 0.23822,
+      "failures_prevented_per_100_crew_hours": 0.639007,
+      "false_alarm_dispatches": 2,
+      "abstention_rate": 0.0
+    },
+    {
+      "policy_id": "P4_causaltwin",
+      "policy_type": "causaltwin",
+      "failures_prevented": 0.172736,
+      "total_cost_inr": 85833.333333,
+      "total_crew_hours": 24.0,
+      "failures_prevented_per_lakh_inr": 0.20272,
+      "failures_prevented_per_100_crew_hours": 0.71973,
+      "false_alarm_dispatches": 1,
+      "abstention_rate": 0.025833
+    },
+    {
+      "policy_id": "P5_oracle",
+      "policy_type": "oracle",
+      "failures_prevented": 0.203672,
+      "total_cost_inr": 87133.333333,
+      "total_crew_hours": 24.0,
+      "failures_prevented_per_lakh_inr": 0.23503,
+      "failures_prevented_per_100_crew_hours": 0.848623,
+      "false_alarm_dispatches": 0,
+      "abstention_rate": 0.0
+    }
+  ],
+  "losses_and_failure_modes": [
+    {
+      "scenario_id": "scenario:shap_trap",
+      "causaltwin_outcome": "p4=0.012576 vs P1_threshold_80pct=0.012706 (mean_failures_prevented)",
+      "why_we_do_not_win": "On shap_trap, P1_threshold_80pct prevented more expected risk than P4 (0.01271 vs 0.01258)."
+    },
+    {
+      "scenario_id": "scenario:shap_trap",
+      "causaltwin_outcome": "p4=1826.06 vs P1_threshold_80pct=2217.6 (mean_net_economic_value_inr)",
+      "why_we_do_not_win": "On shap_trap, P1_threshold_80pct achieved higher net economic value (Rs 2,218 vs Rs 1,826) due to P4 probe cost or UCB conservatism."
+    },
+    {
+      "scenario_id": "scenario:heatwave_cluster",
+      "causaltwin_outcome": "p4=0.00097 vs P4_no_physics_prior=0.000989 (mean_failures_prevented)",
+      "why_we_do_not_win": "On heatwave_cluster, P4_no_physics_prior prevented more expected risk than P4 (0.00099 vs 0.00097)."
+    },
+    {
+      "scenario_id": "scenario:heatwave_cluster",
+      "causaltwin_outcome": "p4=-4430.35 vs P0_do_nothing=0.0 (mean_net_economic_value_inr)",
+      "why_we_do_not_win": "On heatwave_cluster, P0_do_nothing achieved higher net economic value (Rs 0 vs Rs -4,430) due to P4 probe cost or UCB conservatism."
+    },
+    {
+      "scenario_id": "scenario:cooling_degraded",
+      "causaltwin_outcome": "p4=0.000423 vs P4_no_ensemble=0.000716 (mean_failures_prevented)",
+      "why_we_do_not_win": "On cooling_degraded, P4_no_ensemble prevented more expected risk than P4 (0.00072 vs 0.00042)."
+    },
+    {
+      "scenario_id": "scenario:cooling_degraded",
+      "causaltwin_outcome": "p4=-2193.13 vs P0_do_nothing=0.0 (mean_net_economic_value_inr)",
+      "why_we_do_not_win": "On cooling_degraded, P0_do_nothing achieved higher net economic value (Rs 0 vs Rs -2,193) due to P4 probe cost or UCB conservatism."
+    },
+    {
+      "scenario_id": "scenario:moisture_silent",
+      "causaltwin_outcome": "p4=0.0 vs P2_lgbm_treeshap=0.0002 (mean_failures_prevented)",
+      "why_we_do_not_win": "On moisture_silent, P2_lgbm_treeshap prevented more expected risk than P4 (0.00020 vs 0.00000)."
+    },
+    {
+      "scenario_id": "scenario:moisture_silent",
+      "causaltwin_outcome": "p4=-200.0 vs P0_do_nothing=0.0 (mean_net_economic_value_inr)",
+      "why_we_do_not_win": "On moisture_silent, P0_do_nothing achieved higher net economic value (Rs 0 vs Rs -200) due to P4 probe cost or UCB conservatism."
+    },
+    {
+      "scenario_id": "scenario:ct_error",
+      "causaltwin_outcome": "p4=-2878.99 vs P0_do_nothing=0.0 (mean_net_economic_value_inr)",
+      "why_we_do_not_win": "On ct_error, P0_do_nothing achieved higher net economic value (Rs 0 vs Rs -2,879) due to P4 probe cost or UCB conservatism."
+    },
+    {
+      "scenario_id": "fleet_primary_10pct",
+      "causaltwin_outcome": "p4=0.172736 vs P4_no_ensemble=0.173803 (failures_prevented)",
+      "why_we_do_not_win": "Across the primary 10%/yr fleet, P4_no_ensemble beat P4 on failures_prevented (0.173803 vs 0.172736)."
+    },
+    {
+      "scenario_id": "fleet_primary_10pct",
+      "causaltwin_outcome": "p4=0.20272 vs P1_threshold_80pct=0.46732 (failures_prevented_per_lakh_inr)",
+      "why_we_do_not_win": "Across the primary 10%/yr fleet, P1_threshold_80pct beat P4 on failures_prevented_per_lakh_inr (0.46732 vs 0.20272)."
+    },
+    {
+      "scenario_id": "fleet_primary_10pct",
+      "causaltwin_outcome": "p4=1.1 vs P4_no_probe_planner=0.1 (false_alarm_truck_rolls)",
+      "why_we_do_not_win": "Across the primary 10%/yr fleet, P4_no_probe_planner beat P4 on false_alarm_truck_rolls (0.1 vs 1.1)."
+    }
+  ]
+}

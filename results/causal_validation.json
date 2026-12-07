@@ -1,0 +1,195 @@
+{
+  "provenance": "MEASURED",
+  "simulator_assumption": true,
+  "generated_utc": "2026-12-07T15:29:41.861099+00:00",
+  "git_hash": "uncommitted",
+  "seed": 42,
+  "method_used": "tigramite.LPCMCI",
+  "fallback_triggered": false,
+  "fallback_reason": null,
+  "regime_invariance": {
+    "cdnod_ran": true,
+    "cdnod_error": null,
+    "cdnod_regime_linked_vars": [
+      "ambient_c",
+      "hour_of_day",
+      "imbalance"
+    ],
+    "chow_f_stat": 13.1845,
+    "chow_p_value": 0.0,
+    "chow_df1": 18,
+    "chow_df2": 1854,
+    "regime_shift_detected": true
+  },
+  "edge_recovery_benchmarks": [
+    {
+      "setup_id": "nominal_unmodelled_drivers_21d",
+      "true_drivers": [
+        "hour_of_day",
+        "neutral_current"
+      ],
+      "discovered_drivers": [
+        "hour_of_day",
+        "voltage_sag"
+      ],
+      "true_positives": 1,
+      "false_positives": 1,
+      "false_negatives": 1,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5,
+      "shd": 2,
+      "notes": "21-day window with unmodelled midday solar heating (hour_of_day) and neutral stray loss."
+    },
+    {
+      "setup_id": "failure_short_window_3d",
+      "true_drivers": [
+        "hour_of_day",
+        "neutral_current"
+      ],
+      "discovered_drivers": [],
+      "true_positives": 0,
+      "false_positives": 0,
+      "false_negatives": 2,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "shd": 2,
+      "notes": "Only 3 days of observations: too few independent 5h blocks for stable 70% retention."
+    },
+    {
+      "setup_id": "failure_weak_driver_high_noise",
+      "true_drivers": [
+        "neutral_current"
+      ],
+      "discovered_drivers": [],
+      "true_positives": 0,
+      "false_positives": 0,
+      "false_negatives": 1,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "shd": 1,
+      "notes": "Signal-to-noise ratio << 1 (0.4 C effect under 2.5 C sensor noise); discovery misses edge."
+    },
+    {
+      "setup_id": "moisture_silent_thermally_invisible",
+      "true_drivers": [],
+      "discovered_drivers": [],
+      "true_positives": 0,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "shd": 0,
+      "notes": "True latent is 3.8% moisture (zero thermal signature); meter/thermal discovery cannot detect it."
+    }
+  ],
+  "failure_setups_summary": [
+    {
+      "setup_id": "failure_short_window_3d",
+      "true_drivers": [
+        "hour_of_day",
+        "neutral_current"
+      ],
+      "discovered_drivers": [],
+      "true_positives": 0,
+      "false_positives": 0,
+      "false_negatives": 2,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "shd": 2,
+      "notes": "Only 3 days of observations: too few independent 5h blocks for stable 70% retention."
+    },
+    {
+      "setup_id": "failure_weak_driver_high_noise",
+      "true_drivers": [
+        "neutral_current"
+      ],
+      "discovered_drivers": [],
+      "true_positives": 0,
+      "false_positives": 0,
+      "false_negatives": 1,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "shd": 1,
+      "notes": "Signal-to-noise ratio << 1 (0.4 C effect under 2.5 C sensor noise); discovery misses edge."
+    },
+    {
+      "setup_id": "moisture_silent_thermally_invisible",
+      "true_drivers": [],
+      "discovered_drivers": [],
+      "true_positives": 0,
+      "false_positives": 0,
+      "false_negatives": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "shd": 0,
+      "notes": "True latent is 3.8% moisture (zero thermal signature); meter/thermal discovery cannot detect it."
+    }
+  ],
+  "identifiability_simulation_checks": [
+    {
+      "scenario_id": "moisture_silent",
+      "dt_id": "DT-SCEN-MOISTURE",
+      "true_hypothesis": "H_moisture",
+      "meter_only_status": "CANNOT_TELL",
+      "meter_only_map": "H_none",
+      "meter_only_p_true": 0.3033,
+      "meter_only_recommended_probe": "probe_oil_moisture",
+      "after_probe": {
+        "probe_executed": "probe_oil_moisture",
+        "probe_reading": 3.85,
+        "status_after": "IDENTIFIED",
+        "map_hypothesis_after": "H_moisture",
+        "p_true_hypothesis_after": 1.0
+      }
+    },
+    {
+      "scenario_id": "ct_error",
+      "dt_id": "DT-SCEN-CTERR",
+      "true_hypothesis": "H_ct",
+      "meter_only_status": "CANNOT_TELL",
+      "meter_only_map": "H_ct",
+      "meter_only_p_true": 0.982,
+      "meter_only_recommended_probe": "probe_ct_clamp",
+      "after_probe": {
+        "probe_executed": "probe_ct_clamp",
+        "probe_reading": 0.726,
+        "status_after": "IDENTIFIED",
+        "map_hypothesis_after": "H_ct",
+        "p_true_hypothesis_after": 1.0
+      }
+    },
+    {
+      "scenario_id": "cooling_degraded",
+      "dt_id": "DT-SCEN-COOLING",
+      "true_hypothesis": "H_cooling",
+      "meter_only_status": "CANNOT_TELL",
+      "meter_only_map": "H_none",
+      "meter_only_p_true": 0.2136,
+      "meter_only_recommended_probe": "probe_oil_moisture",
+      "after_probe": {
+        "probe_executed": "probe_ir_thermography",
+        "probe_reading": 71.4,
+        "status_after": "IDENTIFIED",
+        "map_hypothesis_after": "H_cooling",
+        "p_true_hypothesis_after": 0.9767
+      }
+    },
+    {
+      "scenario_id": "benign_spike",
+      "dt_id": "DT-SCEN-BENIGN",
+      "true_hypothesis": "H_none",
+      "meter_only_status": "IDENTIFIED",
+      "meter_only_map": "H_none",
+      "meter_only_p_true": 0.6787,
+      "meter_only_recommended_probe": null,
+      "after_probe": null
+    }
+  ]
+}

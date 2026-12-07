@@ -1,0 +1,379 @@
+{
+  "provenance": "MEASURED",
+  "generated_utc": "2026-12-07T15:15:44.940983+00:00",
+  "git_hash": "uncommitted",
+  "seed": 42,
+  "python_version": "3.11.7",
+  "versions": {
+    "tigramite": {
+      "import_name": "tigramite",
+      "dist_version": "5.2.10.1",
+      "module_version": "5.2.10.1",
+      "import_error": null
+    },
+    "causal-learn": {
+      "import_name": "causallearn",
+      "dist_version": "0.1.4.8",
+      "module_version": "0.1.4.8",
+      "import_error": null
+    },
+    "scipy": {
+      "import_name": "scipy",
+      "dist_version": "1.17.1",
+      "module_version": "1.17.1",
+      "import_error": null
+    },
+    "scikit-learn": {
+      "import_name": "sklearn",
+      "dist_version": "1.9.1",
+      "module_version": "1.9.1",
+      "import_error": null
+    },
+    "lightgbm": {
+      "import_name": "lightgbm",
+      "dist_version": "4.7.0",
+      "module_version": "4.7.0",
+      "import_error": null
+    },
+    "shap": {
+      "import_name": "shap",
+      "dist_version": "0.51.0",
+      "module_version": "0.51.0",
+      "import_error": null
+    }
+  },
+  "lpcmci_api": {
+    "available": true,
+    "init_signature": "(self, dataframe, cond_ind_test, verbosity=0)",
+    "run_lpcmci_signature": "(self, link_assumptions=None, tau_min=0, tau_max=1, pc_alpha=0.05, n_preliminary_iterations=1, max_cond_px=0, max_p_global=inf, max_p_non_ancestral=inf, max_q_global=inf, max_pds_set=inf, prelim_with_collider_rules=True, parents_of_lagged=True, prelim_only=False, break_once_separated=True, no_non_ancestral_phase=False, use_a_pds_t_for_majority=True, orient_contemp=1, update_middle_marks=True, prelim_rules=1, fix_all_edges_before_final_orientation=True, auto_first=True, remember_only_parents=True, no_apr=0)",
+    "link_assumptions_location": "run_lpcmci",
+    "link_assumptions_doc_lines": [
+      "[LPCMCI] \n- link_assumptions: dict or None\n    Two-level nested dictionary such that link_assumptions[j][(i, lag_i)], where 0 <= j, i <= N-1 (with N the number of component\n    time series) and -tau_max <= lag_i <= -tau_min, is a string which specifies background knowledge about the link from X^i_{t+lag_i} to\n    X^j_t. These are the possibilities for this string and the corresponding claim:\n        \n        '-?>'   : X^i_{t+lag_i} is an ancestor of X^j_t.\n        '-->'   : X^i_{t+lag_i} is an ancestor of X^j_t, and there is a link between X^i_{t+lag_i} and X^j_t\n        '<?-'   : Only allowed for lag_i = 0. X^j_t is an ancestor of X^i_t.\n        '<--'   : Only allowed for lag_i = 0. X^j_t is an ancestor of X^i_t, and there is a link between X^i_t and X^j_t\n        '<?>'   : Neither X^i_{t+lag_i} is an ancestor of X^j_t nor the other way around\n        '<->'   : Neither X^i_{t+lag_i} is an ancestor of X^j_t nor the other way around, and there is a link between X^i_{t+lag_i} and X^j_t\n        'o?>'   : X^j_t is not an ancestor of X^i_{t+lag_i} (for lag_i < 0 this background knowledge is (for the default settings of self.run_lpcmci()) imposed automatically)\n        'o->'   : X^j_t is not an ancestor of X^i_{t+lag_i}, and there is a link between X^i_{t+lag_i} and X^j_t\n        '<?o'   : Only allowed for lag_i = 0. X^i_t is not an ancestor of X^j_t\n        '<-o'   : Only allowed for lag_i = 0. X^i_t is not an ancestor of X^j_t, and there is a link between X^i_t and X^j_t",
+      "[LPCMCI] - link_assumptions: dict or None\n    Two-level nested dictionary such that link_assumptions[j][(i, lag_i)], where 0 <= j, i <= N-1 (with N the number of component\n    time series) and -tau_max <= lag_i <= -tau_min, is a string which specifies background knowledge about the link from X^i_{t+lag_i} to\n    X^j_t. These are the possibilities for this string and the corresponding claim:\n        \n        '-?>'   : X^i_{t+lag_i} is an ancestor of X^j_t.\n        '-->'   : X^i_{t+lag_i} is an ancestor of X^j_t, and there is a link between X^i_{t+lag_i} and X^j_t\n        '<?-'   : Only allowed for lag_i = 0. X^j_t is an ancestor of X^i_t.\n        '<--'   : Only allowed for lag_i = 0. X^j_t is an ancestor of X^i_t, and there is a link between X^i_t and X^j_t\n        '<?>'   : Neither X^i_{t+lag_i} is an ancestor of X^j_t nor the other way around\n        '<->'   : Neither X^i_{t+lag_i} is an ancestor of X^j_t nor the other way around, and there is a link between X^i_{t+lag_i} and X^j_t\n        'o?>'   : X^j_t is not an ancestor of X^i_{t+lag_i} (for lag_i < 0 this background knowledge is (for the default settings of self.run_lpcmci()) imposed automatically)\n        'o->'   : X^j_t is not an ancestor of X^i_{t+lag_i}, and there is a link between X^i_{t+lag_i} and X^j_t\n        '<?o'   : Only allowed for lag_i = 0. X^i_t is not an ancestor of X^j_t\n        '<-o'   : Only allowed for lag_i = 0. X^i_t is not an ancestor of X^j_t, and there is a link between X^i_t and X^j_t\n        'o-o'   : Only allowed for lag_i = 0. There is a link between X^i_t and X^j_t",
+      "[LPCMCI]     Another way to specify the absent link is if the form of the link between (i, lag_i) and (j, 0) is not specified by the dictionary, that is, if either\n    link_assumptions[j] does not exist or link_assumptions[j] does exist but link_assumptions[j][(i, lag_i)] does\n    not exist, then the link between (i, lag_i) and (j, 0) is assumed to be absent.\n\n- tau_min: The assumed minimum time lag, i.e., links with a lag smaller\n  than tau_min are assumed to be absent.\n\n- tau_max: The maximum considered time lag, i.e., the algorithm learns a\n  DPAG on a time window [t-\\taumax, t] with \\tau_max + 1 time steps. It\n  is *not* assumed that in the underlying time series DAG there are no\n  links with a lag larger than \\tau_max.\n\n- pc_alpha: The significance level of conditional independence tests\n\n- n_preliminary_iterations: Determines the number of iterations in the\n  preliminary phase of LPCMCI, corresponding to the 'k' in LPCMCI(k) in"
+    ],
+    "detected_edge_strings": [
+      "-->",
+      "-?>",
+      "<--",
+      "<->",
+      "<-o",
+      "<?-",
+      "<?>",
+      "<?o",
+      "o->",
+      "o-o",
+      "o?>",
+      "o?o"
+    ],
+    "error": null
+  },
+  "cdnod_api": {
+    "available": true,
+    "signature": "(data: numpy.ndarray, c_indx: numpy.ndarray, alpha: float = 0.05, indep_test: str = 'fisherz', stable: bool = True, uc_rule: int = 0, uc_priority: int = 2, mvcdnod: bool = False, correction_name: str = 'MV_Crtn_Fisher_Z', background_knowledge: Optional[causallearn.utils.PCUtils.BackgroundKnowledge.BackgroundKnowledge] = None, verbose: bool = False, show_progress: bool = True, **kwargs) -> causallearn.graph.GraphClass.CausalGraph",
+    "error": null
+  },
+  "smoke_tests": [
+    {
+      "name": "tigramite.LPCMCI",
+      "passed": true,
+      "detail": "graph_shape=(3, 3, 2), observed_edges=['o->']",
+      "error": null
+    },
+    {
+      "name": "causallearn.CDNOD",
+      "passed": true,
+      "detail": "graph_shape=(4, 4), non_zero_entries=6",
+      "error": null
+    }
+  ],
+  "datasets": [
+    {
+      "file": "data\\ceew_mathura_SYNTHETIC.csv",
+      "is_synthetic_standin": true,
+      "row_count": 960,
+      "column_count": 6,
+      "columns": [
+        "x_Timestamp",
+        "t_kWh",
+        "z_Avg Voltage (Volt)",
+        "z_Avg Current (Amp)",
+        "y_Freq (Hz)",
+        "meter"
+      ],
+      "dtypes": {
+        "x_Timestamp": "str",
+        "t_kWh": "float64",
+        "z_Avg Voltage (Volt)": "float64",
+        "z_Avg Current (Amp)": "float64",
+        "y_Freq (Hz)": "float64",
+        "meter": "str"
+      },
+      "missing_pct": {
+        "x_Timestamp": 0.0,
+        "t_kWh": 0.0,
+        "z_Avg Voltage (Volt)": 0.0,
+        "z_Avg Current (Amp)": 0.0,
+        "y_Freq (Hz)": 0.0,
+        "meter": 0.0
+      },
+      "time_profile": {
+        "detected_column": "x_Timestamp",
+        "parse_success_pct": 100.0,
+        "start": "2020-06-01 00:00:00",
+        "end": "2020-06-02 23:57:00",
+        "mode_interval_seconds": 180.0,
+        "median_interval_seconds": 180.0,
+        "min_interval_seconds": 180.0,
+        "max_interval_seconds": 180.0,
+        "is_monotonic_increasing": true
+      },
+      "numeric_summary": {
+        "t_kWh": {
+          "min": 0.0025,
+          "median": 0.03985,
+          "max": 0.1048
+        },
+        "z_Avg Voltage (Volt)": {
+          "min": 210.35,
+          "median": 227.88,
+          "max": 245.18
+        },
+        "z_Avg Current (Amp)": {
+          "min": 0.22,
+          "median": 3.495,
+          "max": 9.19
+        },
+        "y_Freq (Hz)": {
+          "min": 49.846,
+          "median": 49.997,
+          "max": 50.153
+        }
+      }
+    },
+    {
+      "file": "data\\ETTm1.csv",
+      "is_synthetic_standin": false,
+      "row_count": 69680,
+      "column_count": 8,
+      "columns": [
+        "date",
+        "HUFL",
+        "HULL",
+        "MUFL",
+        "MULL",
+        "LUFL",
+        "LULL",
+        "OT"
+      ],
+      "dtypes": {
+        "date": "str",
+        "HUFL": "float64",
+        "HULL": "float64",
+        "MUFL": "float64",
+        "MULL": "float64",
+        "LUFL": "float64",
+        "LULL": "float64",
+        "OT": "float64"
+      },
+      "missing_pct": {
+        "date": 0.0,
+        "HUFL": 0.0,
+        "HULL": 0.0,
+        "MUFL": 0.0,
+        "MULL": 0.0,
+        "LUFL": 0.0,
+        "LULL": 0.0,
+        "OT": 0.0
+      },
+      "time_profile": {
+        "detected_column": "date",
+        "parse_success_pct": 100.0,
+        "start": "2016-07-01 00:00:00",
+        "end": "2018-06-26 19:45:00",
+        "mode_interval_seconds": 900.0,
+        "median_interval_seconds": 900.0,
+        "min_interval_seconds": 900.0,
+        "max_interval_seconds": 900.0,
+        "is_monotonic_increasing": true
+      },
+      "numeric_summary": {
+        "HUFL": {
+          "min": -23.242001,
+          "median": 8.841,
+          "max": 24.18
+        },
+        "HULL": {
+          "min": -5.693,
+          "median": 2.21,
+          "max": 10.315
+        },
+        "MUFL": {
+          "min": -26.367001,
+          "median": 6.005,
+          "max": 18.087
+        },
+        "MULL": {
+          "min": -6.041,
+          "median": 0.959,
+          "max": 7.853
+        },
+        "LUFL": {
+          "min": -1.188,
+          "median": 2.833,
+          "max": 8.498
+        },
+        "LULL": {
+          "min": -1.371,
+          "median": 0.975,
+          "max": 3.046
+        },
+        "OT": {
+          "min": -4.221,
+          "median": 11.396,
+          "max": 46.007
+        }
+      }
+    },
+    {
+      "file": "data\\kaggle_iot_SYNTHETIC.csv",
+      "is_synthetic_standin": true,
+      "row_count": 672,
+      "column_count": 15,
+      "columns": [
+        "DeviceTimeStamp",
+        "OTI",
+        "WTI",
+        "ATI",
+        "OLI",
+        "VL1",
+        "VL2",
+        "VL3",
+        "IL1",
+        "IL2",
+        "IL3",
+        "INUT",
+        "OTI_A",
+        "OTI_T",
+        "MOG_A"
+      ],
+      "dtypes": {
+        "DeviceTimeStamp": "str",
+        "OTI": "float64",
+        "WTI": "float64",
+        "ATI": "float64",
+        "OLI": "float64",
+        "VL1": "float64",
+        "VL2": "float64",
+        "VL3": "float64",
+        "IL1": "float64",
+        "IL2": "float64",
+        "IL3": "float64",
+        "INUT": "float64",
+        "OTI_A": "int64",
+        "OTI_T": "int64",
+        "MOG_A": "int64"
+      },
+      "missing_pct": {
+        "DeviceTimeStamp": 0.0,
+        "OTI": 0.0,
+        "WTI": 0.0,
+        "ATI": 0.0,
+        "OLI": 0.0,
+        "VL1": 0.0,
+        "VL2": 0.0,
+        "VL3": 0.0,
+        "IL1": 0.0,
+        "IL2": 0.0,
+        "IL3": 0.0,
+        "INUT": 0.0,
+        "OTI_A": 0.0,
+        "OTI_T": 0.0,
+        "MOG_A": 0.0
+      },
+      "time_profile": {
+        "detected_column": "DeviceTimeStamp",
+        "parse_success_pct": 100.0,
+        "start": "2025-05-01 00:00:00",
+        "end": "2025-05-07 23:45:00",
+        "mode_interval_seconds": 900.0,
+        "median_interval_seconds": 900.0,
+        "min_interval_seconds": 900.0,
+        "max_interval_seconds": 900.0,
+        "is_monotonic_increasing": true
+      },
+      "numeric_summary": {
+        "OTI": {
+          "min": 47.7,
+          "median": 59.26,
+          "max": 71.42
+        },
+        "WTI": {
+          "min": 59.9,
+          "median": 73.06,
+          "max": 87.99
+        },
+        "ATI": {
+          "min": 25.97,
+          "median": 34.11,
+          "max": 42.21
+        },
+        "OLI": {
+          "min": 48.78,
+          "median": 54.98,
+          "max": 61.48
+        },
+        "VL1": {
+          "min": 212.44,
+          "median": 230.44,
+          "max": 242.83
+        },
+        "VL2": {
+          "min": 217.66,
+          "median": 228.77,
+          "max": 241.41
+        },
+        "VL3": {
+          "min": 218.75,
+          "median": 230.845,
+          "max": 244.18
+        },
+        "IL1": {
+          "min": 34.93,
+          "median": 70.775,
+          "max": 111.48
+        },
+        "IL2": {
+          "min": 34.35,
+          "median": 67.57,
+          "max": 105.26
+        },
+        "IL3": {
+          "min": 30.85,
+          "median": 61.885,
+          "max": 94.39
+        },
+        "INUT": {
+          "min": 1.23,
+          "median": 9.67,
+          "max": 24.6
+        },
+        "OTI_A": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 0.0
+        },
+        "OTI_T": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 0.0
+        },
+        "MOG_A": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 0.0
+        }
+      }
+    }
+  ]
+}

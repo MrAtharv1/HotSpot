@@ -1,0 +1,487 @@
+{
+  "provenance": "MEASURED",
+  "simulator_assumption": true,
+  "seed": 42,
+  "n_transformers": 24,
+  "n_days": 30,
+  "mean_baseline_true_fail_prob": 0.008622,
+  "mean_recommended_true_fail_prob": 0.000536,
+  "mean_true_risk_reduction": 0.008086,
+  "mean_baseline_peak_hotspot_c": 106.48,
+  "mean_recommended_peak_hotspot_c": 98.99,
+  "contracts_validated_ladders": 24,
+  "contracts_validated_probes": 1,
+  "fleet_allocation_summary": {
+    "crew_hour_budget": 20.0,
+    "crew_hours_used": 20.0,
+    "total_cost_inr": 60000.0,
+    "expected_failures_prevented": 0.61377,
+    "n_units_dispatched": 14
+  },
+  "unit_reports": [
+    {
+      "dt_id": "DT-SCEN-BENIGN",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 1.3e-05,
+      "acted_true_fail_prob": 1.3e-05,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 108.036,
+      "acted_peak_hotspot_c": 108.036
+    },
+    {
+      "dt_id": "DT-SCEN-SHAP",
+      "recommended_action": "phase_rebalance",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.011851,
+      "acted_true_fail_prob": 0.000111,
+      "true_risk_reduction": 0.01174,
+      "baseline_peak_hotspot_c": 144.819,
+      "acted_peak_hotspot_c": 96.953
+    },
+    {
+      "dt_id": "DT-SCEN-HEATWAVE",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.00179,
+      "acted_true_fail_prob": 0.00179,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 121.804,
+      "acted_peak_hotspot_c": 121.804
+    },
+    {
+      "dt_id": "DT-SCEN-COOLING",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": true,
+      "selected_probe": "probe_oil_bdv",
+      "baseline_true_fail_prob": 0.001678,
+      "acted_true_fail_prob": 0.001678,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 117.902,
+      "acted_peak_hotspot_c": 117.902
+    },
+    {
+      "dt_id": "DT-SCEN-MOISTURE",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.000672,
+      "acted_true_fail_prob": 0.000672,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 92.913,
+      "acted_peak_hotspot_c": 92.913
+    },
+    {
+      "dt_id": "DT-SCEN-CTERR",
+      "recommended_action": "partial_curtailment",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.007354,
+      "acted_true_fail_prob": 0.000817,
+      "true_risk_reduction": 0.006537,
+      "baseline_peak_hotspot_c": 137.71,
+      "acted_peak_hotspot_c": 120.286
+    },
+    {
+      "dt_id": "DT-0001",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 2.2e-05,
+      "acted_true_fail_prob": 2.2e-05,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 73.717,
+      "acted_peak_hotspot_c": 73.717
+    },
+    {
+      "dt_id": "DT-0002",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.000755,
+      "acted_true_fail_prob": 0.000755,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 120.655,
+      "acted_peak_hotspot_c": 120.655
+    },
+    {
+      "dt_id": "DT-0003",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.000188,
+      "acted_true_fail_prob": 0.000188,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 100.282,
+      "acted_peak_hotspot_c": 100.282
+    },
+    {
+      "dt_id": "DT-0004",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 1.6e-05,
+      "acted_true_fail_prob": 1.6e-05,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 74.403,
+      "acted_peak_hotspot_c": 74.403
+    },
+    {
+      "dt_id": "DT-0005",
+      "recommended_action": "phase_rebalance",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.078692,
+      "acted_true_fail_prob": 0.001848,
+      "true_risk_reduction": 0.076844,
+      "baseline_peak_hotspot_c": 144.457,
+      "acted_peak_hotspot_c": 107.888
+    },
+    {
+      "dt_id": "DT-0006",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 1.8e-05,
+      "acted_true_fail_prob": 1.8e-05,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 79.804,
+      "acted_peak_hotspot_c": 79.804
+    },
+    {
+      "dt_id": "DT-0007",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 4.9e-05,
+      "acted_true_fail_prob": 4.9e-05,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 84.385,
+      "acted_peak_hotspot_c": 84.385
+    },
+    {
+      "dt_id": "DT-0008",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 4.5e-05,
+      "acted_true_fail_prob": 4.5e-05,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 80.303,
+      "acted_peak_hotspot_c": 80.303
+    },
+    {
+      "dt_id": "DT-0009",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.000211,
+      "acted_true_fail_prob": 0.000211,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 104.916,
+      "acted_peak_hotspot_c": 104.916
+    },
+    {
+      "dt_id": "DT-0010",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.000118,
+      "acted_true_fail_prob": 0.000118,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 96.901,
+      "acted_peak_hotspot_c": 96.901
+    },
+    {
+      "dt_id": "DT-0011",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 3.5e-05,
+      "acted_true_fail_prob": 3.5e-05,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 81.75,
+      "acted_peak_hotspot_c": 81.75
+    },
+    {
+      "dt_id": "DT-0012",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.000124,
+      "acted_true_fail_prob": 0.000124,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 80.019,
+      "acted_peak_hotspot_c": 80.019
+    },
+    {
+      "dt_id": "DT-0013",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.000296,
+      "acted_true_fail_prob": 0.000296,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 106.218,
+      "acted_peak_hotspot_c": 106.218
+    },
+    {
+      "dt_id": "DT-0014",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.000837,
+      "acted_true_fail_prob": 0.000837,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 116.146,
+      "acted_peak_hotspot_c": 116.146
+    },
+    {
+      "dt_id": "DT-0015",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.00041,
+      "acted_true_fail_prob": 0.00041,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 105.843,
+      "acted_peak_hotspot_c": 105.843
+    },
+    {
+      "dt_id": "DT-0016",
+      "recommended_action": "no_action",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 8.6e-05,
+      "acted_true_fail_prob": 8.6e-05,
+      "true_risk_reduction": 0.0,
+      "baseline_peak_hotspot_c": 93.635,
+      "acted_peak_hotspot_c": 93.635
+    },
+    {
+      "dt_id": "DT-0017",
+      "recommended_action": "transformer_swap",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.096526,
+      "acted_true_fail_prob": 0.002613,
+      "true_risk_reduction": 0.093913,
+      "baseline_peak_hotspot_c": 159.43,
+      "acted_peak_hotspot_c": 124.267
+    },
+    {
+      "dt_id": "DT-0018",
+      "recommended_action": "phase_rebalance",
+      "selection_mode": "cheapest_under_tau",
+      "propose_probe": false,
+      "selected_probe": null,
+      "baseline_true_fail_prob": 0.005151,
+      "acted_true_fail_prob": 0.000114,
+      "true_risk_reduction": 0.005037,
+      "baseline_peak_hotspot_c": 129.481,
+      "acted_peak_hotspot_c": 86.816
+    }
+  ],
+  "sample_response_grid_shap_trap": {
+    "dt_id": "DT-SCEN-SHAP",
+    "provenance": "SCENARIO",
+    "simulator_assumption": true,
+    "assumption_notice": "SIMULATOR ASSUMPTION: Decision-layer failure probabilities, moisture hazard multipliers, and counterfactual intervention effects use stated physics/cost assumptions \u2014 NOT field-proven utility outcomes.",
+    "grids": {
+      "phase_rebalance": [
+        {
+          "magnitude": 0.0,
+          "unit": "amps",
+          "peak_hotspot_mean_c": 153.14,
+          "peak_hotspot_ucb90_c": 171.43,
+          "risk_mean": 0.168432,
+          "risk_ucb90": 0.551843
+        },
+        {
+          "magnitude": 10.0,
+          "unit": "amps",
+          "peak_hotspot_mean_c": 140.55,
+          "peak_hotspot_ucb90_c": 157.48,
+          "risk_mean": 0.063073,
+          "risk_ucb90": 0.180272
+        },
+        {
+          "magnitude": 20.0,
+          "unit": "amps",
+          "peak_hotspot_mean_c": 128.83,
+          "peak_hotspot_ucb90_c": 144.48,
+          "risk_mean": 0.024049,
+          "risk_ucb90": 0.060938
+        },
+        {
+          "magnitude": 30.0,
+          "unit": "amps",
+          "peak_hotspot_mean_c": 118.06,
+          "peak_hotspot_ucb90_c": 132.48,
+          "risk_mean": 0.009597,
+          "risk_ucb90": 0.020367
+        },
+        {
+          "magnitude": 40.0,
+          "unit": "amps",
+          "peak_hotspot_mean_c": 108.32,
+          "peak_hotspot_ucb90_c": 121.4,
+          "risk_mean": 0.003961,
+          "risk_ucb90": 0.007857
+        },
+        {
+          "magnitude": 50.0,
+          "unit": "amps",
+          "peak_hotspot_mean_c": 99.86,
+          "peak_hotspot_ucb90_c": 111.14,
+          "risk_mean": 0.001817,
+          "risk_ucb90": 0.003483
+        },
+        {
+          "magnitude": 60.0,
+          "unit": "amps",
+          "peak_hotspot_mean_c": 99.79,
+          "peak_hotspot_ucb90_c": 111.14,
+          "risk_mean": 0.001655,
+          "risk_ucb90": 0.003483
+        }
+      ],
+      "partial_curtailment": [
+        {
+          "magnitude": 0.0,
+          "unit": "fraction",
+          "peak_hotspot_mean_c": 151.79,
+          "peak_hotspot_ucb90_c": 170.09,
+          "risk_mean": 0.164519,
+          "risk_ucb90": 0.539822
+        },
+        {
+          "magnitude": 0.05,
+          "unit": "fraction",
+          "peak_hotspot_mean_c": 150.78,
+          "peak_hotspot_ucb90_c": 168.5,
+          "risk_mean": 0.112178,
+          "risk_ucb90": 0.367292
+        },
+        {
+          "magnitude": 0.1,
+          "unit": "fraction",
+          "peak_hotspot_mean_c": 149.8,
+          "peak_hotspot_ucb90_c": 166.96,
+          "risk_mean": 0.079064,
+          "risk_ucb90": 0.253281
+        },
+        {
+          "magnitude": 0.15,
+          "unit": "fraction",
+          "peak_hotspot_mean_c": 148.86,
+          "peak_hotspot_ucb90_c": 165.48,
+          "risk_mean": 0.058198,
+          "risk_ucb90": 0.180565
+        },
+        {
+          "magnitude": 0.2,
+          "unit": "fraction",
+          "peak_hotspot_mean_c": 147.96,
+          "peak_hotspot_ucb90_c": 164.06,
+          "risk_mean": 0.044757,
+          "risk_ucb90": 0.134132
+        },
+        {
+          "magnitude": 0.25,
+          "unit": "fraction",
+          "peak_hotspot_mean_c": 147.09,
+          "peak_hotspot_ucb90_c": 162.78,
+          "risk_mean": 0.035789,
+          "risk_ucb90": 0.103094
+        },
+        {
+          "magnitude": 0.3,
+          "unit": "fraction",
+          "peak_hotspot_mean_c": 146.26,
+          "peak_hotspot_ucb90_c": 161.65,
+          "risk_mean": 0.029546,
+          "risk_ucb90": 0.081446
+        }
+      ],
+      "feeder_load_transfer": [
+        {
+          "magnitude": 0.0,
+          "unit": "fraction",
+          "peak_hotspot_mean_c": 151.79,
+          "peak_hotspot_ucb90_c": 170.09,
+          "risk_mean": 0.164519,
+          "risk_ucb90": 0.539822
+        },
+        {
+          "magnitude": 0.05,
+          "unit": "fraction",
+          "peak_hotspot_mean_c": 143.55,
+          "peak_hotspot_ucb90_c": 160.83,
+          "risk_mean": 0.086964,
+          "risk_ucb90": 0.264829
+        },
+        {
+          "magnitude": 0.1,
+          "unit": "fraction",
+          "peak_hotspot_mean_c": 135.58,
+          "peak_hotspot_ucb90_c": 151.89,
+          "risk_mean": 0.044674,
+          "risk_ucb90": 0.12212
+        },
+        {
+          "magnitude": 0.15,
+          "unit": "fraction",
+          "peak_hotspot_mean_c": 127.89,
+          "peak_hotspot_ucb90_c": 143.26,
+          "risk_mean": 0.022666,
+          "risk_ucb90": 0.060984
+        },
+        {
+          "magnitude": 0.2,
+          "unit": "fraction",
+          "peak_hotspot_mean_c": 120.5,
+          "peak_hotspot_ucb90_c": 134.96,
+          "risk_mean": 0.011352,
+          "risk_ucb90": 0.028497
+        },
+        {
+          "magnitude": 0.25,
+          "unit": "fraction",
+          "peak_hotspot_mean_c": 113.44,
+          "peak_hotspot_ucb90_c": 126.84,
+          "risk_mean": 0.00579,
+          "risk_ucb90": 0.013986
+        }
+      ]
+    }
+  },
+  "generated_utc": "2026-12-07T15:38:34.440882+00:00",
+  "git_hash": "uncommitted"
+}
