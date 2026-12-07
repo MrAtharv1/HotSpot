@@ -1,0 +1,124 @@
+import { create } from "zustand";
+
+export type AppTheme = "dark" | "light";
+export type NavSection = "tonight" | "duel" | "proof" | "lab";
+
+export interface ParsedRoute {
+  section: NavSection;
+  dtId: string | null;
+}
+
+export function parseRoute(pathname: string): ParsedRoute {
+  const clean = pathname.replace(/\/+$/, "") || "/";
+  const txMatch = clean.match(/^\/app\/transformer\/([^/]+)$/);
+  if (txMatch) {
+    return { section: "tonight", dtId: decodeURIComponent(txMatch[1]) };
+  }
+  if (clean === "/duel" || clean === "/app/duel") {
+    return { section: "duel", dtId: null };
+  }
+  if (clean === "/proof" || clean === "/app/proof") {
+    return { section: "proof", dtId: null };
+  }
+  if (clean === "/lab" || clean === "/app/lab") {
+    return { section: "lab", dtId: null };
+  }
+  return { section: "tonight", dtId: null };
+}
+
+function getInitialTheme(): AppTheme {
+  if (typeof window === "undefined") return "dark";
+  const saved = window.localStorage.getItem("hotspot-theme");
+  return saved === "light" ? "light" : "dark";
+}
+
+interface AppState {
+  theme: AppTheme;
+  route: ParsedRoute;
+  heatVision: boolean;
+  queueOpen: boolean;
+  queueCursor: number;
+  causalDrawerOpen: boolean;
+  commandOpen: boolean;
+  shortcutsOpen: boolean;
+  revealed: boolean;
+  selectedTau: number;
+  selectedRungIndex: number;
+  rebalanceAmps: number;
+  probePlayedByDt: Record<string, boolean>;
+  toggleTheme: () => void;
+  navigate: (path: string) => void;
+  syncFromPopstate: () => void;
+  setHeatVision: (active: boolean) => void;
+  setQueueOpen: (open: boolean) => void;
+  setQueueCursor: (idx: number) => void;
+  setCausalDrawerOpen: (open: boolean) => void;
+  setCommandOpen: (open: boolean) => void;
+  setShortcutsOpen: (open: boolean) => void;
+  toggleRevealed: () => void;
+  setSelectedTau: (tau: number) => void;
+  setSelectedRungIndex: (idx: number) => void;
+  setRebalanceAmps: (amps: number) => void;
+  playProbeForDt: (dtId: string, played?: boolean) => void;
+}
+
+export const useAppStore = create<AppState>((set) => ({
+  theme: getInitialTheme(),
+  route: typeof window !== "undefined" ? parseRoute(window.location.pathname) : { section: "tonight", dtId: null },
+  heatVision: false,
+  queueOpen: false,
+  queueCursor: 0,
+  causalDrawerOpen: false,
+  commandOpen: false,
+  shortcutsOpen: false,
+  revealed: false,
+  selectedTau: 0.06,
+  selectedRungIndex: 1,
+  rebalanceAmps: 0,
+  probePlayedByDt: {},
+
+  toggleTheme: () =>
+    set((s) => {
+      const next: AppTheme = s.theme === "dark" ? "light" : "dark";
+      if (typeof document !== "undefined") {
+        document.documentElement.setAttribute("data-theme", next);
+      }
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("hotspot-theme", next);
+      }
+      return { theme: next };
+    }),
+
+  navigate: (path: string) =>
+    set(() => {
+      if (typeof window !== "undefined" && window.location.pathname !== path) {
+        window.history.pushState(null, "", path);
+      }
+      return {
+        route: parseRoute(path),
+        rebalanceAmps: 0,
+        selectedRungIndex: 1,
+      };
+    }),
+
+  syncFromPopstate: () =>
+    set(() => ({
+      route: typeof window !== "undefined" ? parseRoute(window.location.pathname) : { section: "tonight", dtId: null },
+      rebalanceAmps: 0,
+    })),
+
+  setHeatVision: (active: boolean) => set({ heatVision: active }),
+  setQueueOpen: (open: boolean) => set({ queueOpen: open }),
+  setQueueCursor: (idx: number) => set({ queueCursor: Math.max(0, idx) }),
+  setCausalDrawerOpen: (open: boolean) => set({ causalDrawerOpen: open }),
+  setCommandOpen: (open: boolean) => set({ commandOpen: open }),
+  setShortcutsOpen: (open: boolean) => set({ shortcutsOpen: open }),
+  toggleRevealed: () => set((s) => ({ revealed: !s.revealed })),
+  setSelectedTau: (tau: number) => set({ selectedTau: tau }),
+  setSelectedRungIndex: (idx: number) => set({ selectedRungIndex: idx }),
+  setRebalanceAmps: (amps: number) => set({ rebalanceAmps: amps }),
+  playProbeForDt: (dtId: string, played = true) =>
+    set((s) => ({
+      probePlayedByDt: { ...s.probePlayedByDt, [dtId]: played },
+    })),
+}));

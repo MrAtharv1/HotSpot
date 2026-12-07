@@ -1,0 +1,29 @@
+{
+  "contract_version": "1.0.0",
+  "provenance": "SCENARIO",
+  "simulator_assumption": true,
+  "work_order_id": "WO-DT-SCEN-SHAP-001",
+  "dt_id": "DT-SCEN-SHAP",
+  "created_utc": "2026-12-07T15:22:10Z",
+  "action_type": "phase_rebalance",
+  "priority": "elevated",
+  "reversible": true,
+  "estimated_cost_inr": 3500.0,
+  "estimated_crew_hours": 3.0,
+  "field_steps": [
+    "Verify per-phase LV currents at distribution pillar with calibrated clamp meter.",
+    "Transfer 3-4 residential single-phase service drops from Phase R to Phases Y and B.",
+    "Re-measure neutral current and verify imbalance ratio falls below 1.10."
+  ],
+  "safety_checks": [
+    "Confirm LT feeder isolation / permit-to-work before changing service taps.",
+    "Inspect phase-to-neutral voltage (215-245 V) on re-terminated connections."
+  ],
+  "stop_conditions": [
+    "Abort and escalate to IR thermography if tank top-oil smells burnt or exceeds 95 C.",
+    "Stop if clamp meter disagrees with smart meter by more than 10% (flag CT error)."
+  ],
+  "claim_ids": [
+    "fleet_baseline_calibration_10pct"
+  ]
+}

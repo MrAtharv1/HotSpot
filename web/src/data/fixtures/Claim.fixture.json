@@ -1,0 +1,15 @@
+{
+  "contract_version": "1.0.0",
+  "id": "fleet_baseline_calibration_10pct",
+  "provenance": "MEASURED",
+  "statement": "Calibrated 200-transformer HiddenWorld baseline expected annual failure rate.",
+  "value": 10.0,
+  "unit": "%/yr",
+  "source_result_file": "results/world_calibration.json",
+  "url": null,
+  "retrieved_at": null,
+  "assumptions": [
+    "SIMULATOR ASSUMPTION: hidden latents, failure hazard, and counterfactual outcomes are synthetic world-model assumptions, not field-proven utility measurements."
+  ],
+  "simulator_assumption": true
+}

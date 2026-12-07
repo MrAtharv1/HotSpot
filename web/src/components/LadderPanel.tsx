@@ -1,0 +1,219 @@
+import * as Slider from "@radix-ui/react-slider";
+import { Network, X } from "lucide-react";
+import { motion } from "motion/react";
+import { useMemo } from "react";
+import { Claim } from "@/components/Claim";
+import { rerankLadderForTau } from "@/lib/api";
+import { formatCurrencyInr, heatColorForRisk } from "@/lib/heatColor";
+import { useAppStore } from "@/store/useAppStore";
+import type { InterventionLadder, LadderOption } from "@/types/api";
+
+interface LadderPanelProps {
+  ladder: InterventionLadder;
+  isCannotTell: boolean;
+  probePlayed: boolean;
+  rebalanceAmps: number;
+}
+
+interface LadderRungSlot {
+  rungKey: string;
+  title: string;
+  option: LadderOption | null;
+  qualifying: boolean;
+  isRecommended: boolean;
+}
+
+function mapOptionsToFourRungs(
+  ladder: InterventionLadder,
+  tau: number,
+  isCannotTell: boolean,
+  probePlayed: boolean,
+): LadderRungSlot[] {
+  const { options, qualifyingActions, recommended } = rerankLadderForTau(ladder, tau, {
+    probePlayed,
+  });
+  const byAction = new Map<string, LadderOption>();
+  for (const o of options) byAction.set(o.action, o);
+
+  const remoteOpt = byAction.get("emergency_derate") ?? byAction.get("load_transfer") ?? null;
+  const rebalanceOpt = byAction.get("phase_rebalance") ?? null;
+  const treatOpt =
+    byAction.get("probe_oil_moisture") ??
+    byAction.get("cooling_service") ??
+    byAction.get("probe_ct_clamp") ??
+    byAction.get("probe_ir_thermography") ??
+    byAction.get("load_transfer") ??
+    null;
+  const replaceOpt =
+    byAction.get("cooling_service") !== treatOpt
+      ? byAction.get("cooling_service") ?? byAction.get("no_action") ?? null
+      : byAction.get("no_action") ?? null;
+
+  const slots: Array<{ rungKey: string; title: string; option: LadderOption | null }> = [
+    { rungKey: "remote", title: "Remote", option: remoteOpt },
+    { rungKey: "rebalance", title: "Rebalance", option: rebalanceOpt },
+    { rungKey: "treat", title: "Treat", option: treatOpt },
+    { rungKey: "replace", title: "Replace", option: replaceOpt },
+  ];
+
+  // After Screen 4 moisture probe resolves, highlight Treat / Reduce load
+  const recAction =
+    isCannotTell && !probePlayed
+      ? (treatOpt?.action ?? recommended)
+      : isCannotTell && probePlayed
+        ? (byAction.get("cooling_service")?.action ?? byAction.get("phase_rebalance")?.action ?? recommended)
+        : recommended;
+
+  return slots.map((slot) => {
+    const opt = slot.option;
+    const blockedUnprobed =
+      isCannotTell && !probePlayed && slot.rungKey !== "treat" && opt?.action !== recAction;
+    const qualifying = Boolean(opt && qualifyingActions.has(opt.action) && !blockedUnprobed);
+    const isRecommended = Boolean(opt && opt.action === recAction && qualifying);
+    return {
+      ...slot,
+      qualifying,
+      isRecommended,
+    };
+  });
+}
+
+export function LadderPanel({
+  ladder,
+  isCannotTell,
+  probePlayed,
+  rebalanceAmps,
+}: LadderPanelProps) {
+  const selectedTau = useAppStore((s) => s.selectedTau);
+  const setSelectedTau = useAppStore((s) => s.setSelectedTau);
+  const selectedRungIndex = useAppStore((s) => s.selectedRungIndex);
+  const setSelectedRungIndex = useAppStore((s) => s.setSelectedRungIndex);
+  const setCausalDrawerOpen = useAppStore((s) => s.setCausalDrawerOpen);
+
+  const rungs = useMemo(
+    () => mapOptionsToFourRungs(ladder, selectedTau, isCannotTell, probePlayed),
+    [ladder, selectedTau, isCannotTell, probePlayed],
+  );
+
+  const activeRung = rungs[selectedRungIndex] ?? rungs[0];
+  const activeOption = activeRung?.option;
+
+  return (
+    <div className="p-4 space-y-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="text-15 font-medium text-ink-primary">The ladder</div>
+          <div className="text-12 text-ink-tertiary">Cheapest reversible action</div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setCausalDrawerOpen(true)}
+          className="h-7 px-2.5 rounded-sm6 bg-bg2 hairline flex items-center gap-1.5 text-12 text-ink-primary hover:border-ink-secondary transition-colors"
+        >
+          <Network strokeWidth={1.5} className="w-3.5 h-3.5" />
+          <span>Causal graph</span>
+        </button>
+      </div>
+
+      {/* 4 Vertical Rungs Left-to-Right: Remote, Rebalance, Treat, Replace */}
+      <div className="grid grid-cols-4 gap-2">
+        {rungs.map((slot, idx) => {
+          const opt = slot.option;
+          const baseProb = opt?.expected_failure_prob ?? 0.1;
+          const adjProb =
+            slot.rungKey === "rebalance" && rebalanceAmps > 0
+              ? Math.max(0.0005, baseProb * Math.max(0.15, 1 - rebalanceAmps / 40))
+              : baseProb;
+          const barPct = Math.min(100, Math.max(8, (adjProb / 0.15) * 100));
+          const barColor = heatColorForRisk(adjProb, selectedTau);
+          const isSelected = idx === selectedRungIndex;
+
+          return (
+            <motion.button
+              key={slot.rungKey}
+              layout
+              transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+              type="button"
+              onClick={() => setSelectedRungIndex(idx)}
+              className={`rounded-sm6 p-2 flex flex-col items-center gap-2 transition-colors text-center ${
+                slot.isRecommended
+                  ? "bg-bg2 border border-ink-primary"
+                  : isSelected
+                    ? "bg-bg2 border border-ink-secondary"
+                    : "bg-bg0 hairline hover:bg-bg2"
+              }`}
+            >
+              <div className="w-full flex items-center justify-between text-12">
+                <span className="mono-num text-ink-tertiary">{idx + 1}</span>
+                {!slot.qualifying && (
+                  <X strokeWidth={1.5} className="w-3 h-3 text-heat-vermilion" aria-label="Non-qualifying" />
+                )}
+              </div>
+
+              {/* Vertical Risk Meter */}
+              <div className="relative w-5 h-24 rounded-sm6 bg-bg1 hairline flex items-end overflow-hidden p-0.5">
+                <div
+                  className="w-full rounded-sm6 transition-all duration-150"
+                  style={{ height: `${barPct}%`, backgroundColor: barColor }}
+                />
+                {/* Tau cutoff line */}
+                <div
+                  className="pointer-events-none absolute left-0 right-0 border-t border-ink-secondary opacity-60"
+                  style={{ bottom: `${Math.min(95, (selectedTau / 0.15) * 100)}%` }}
+                />
+              </div>
+
+              <div className="text-12 font-medium text-ink-primary truncate w-full">
+                {slot.title}
+              </div>
+
+              {/* SC Cost Chip */}
+              <div className="mono-num px-1.5 py-0.5 rounded-sm6 bg-bg1 hairline text-12 text-ink-secondary w-full truncate">
+                {opt ? `₹${formatCurrencyInr(opt.cost_inr)}` : "—"}
+              </div>
+            </motion.button>
+          );
+        })}
+      </div>
+
+      {/* Threshold Dial (tau) */}
+      <div className="rounded-sm6 bg-bg0 hairline p-3 space-y-2">
+        <div className="flex items-center justify-between text-12">
+          <span className="text-ink-secondary">Risk threshold tau</span>
+          <span className="mono-num text-ink-primary">{`${(selectedTau * 100).toFixed(1)}%`}</span>
+        </div>
+        <Slider.Root
+          min={0.01}
+          max={0.15}
+          step={0.005}
+          value={[selectedTau]}
+          onValueChange={(vals) => setSelectedTau(vals[0] ?? 0.06)}
+          className="relative flex items-center select-none touch-none w-full h-5"
+          aria-label="Risk threshold tau"
+        >
+          <Slider.Track className="bg-bg2 hairline relative grow rounded-full h-1.5">
+            <Slider.Range className="absolute bg-ink-secondary rounded-full h-full" />
+          </Slider.Track>
+          <Slider.Thumb className="block w-4 h-4 rounded-full bg-bg0 border border-ink-primary focus:outline-none" />
+        </Slider.Root>
+      </div>
+
+      {/* Selected Rung Readout + Provenance */}
+      {activeOption && (
+        <div className="rounded-sm6 bg-bg0 hairline p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="mono-num text-12 text-ink-primary">{activeOption.action}</span>
+            <span className="mono-num px-1.5 py-0.5 rounded-sm6 bg-bg2 hairline text-12 text-ink-secondary">
+              {`SC · ${activeOption.crew_hours.toFixed(1)}h`}
+            </span>
+          </div>
+          <div className="text-12 text-ink-secondary">{activeOption.rationale}</div>
+          <div className="pt-2 hairline-t flex items-center justify-between text-12">
+            <span className="text-ink-tertiary">Fleet efficiency claim</span>
+            <Claim id="bench_p4_per_lakh_inr" decimals={3} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
