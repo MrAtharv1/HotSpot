@@ -107,3 +107,57 @@ def test_make_form_prints_honest_zero_for_offline_template(
         data_report_path=tmp_path / "missing_report.md",
     )
     assert "0 (offline template; live LLM NOT MEASURED)" in md
+
+
+def test_make_form_never_averages_offline_zeros_with_live_llm_tokens(tmp_path: Path) -> None:
+    import json
+
+    t_path = tmp_path / "mixed_telemetry.jsonl"
+    spans = [
+        {
+            "timestamp_utc": "2026-12-08T00:00:00Z",
+            "stage": "llm",
+            "function": "engine.llm.generator.explain_recommendation",
+            "wall_ms": 0.4,
+            "peak_rss_mb": 120.0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "model_id": "offline-template-v1",
+            "status": "ok",
+        },
+        {
+            "timestamp_utc": "2026-12-08T00:00:01Z",
+            "stage": "llm",
+            "function": "engine.llm.generator.explain_recommendation",
+            "wall_ms": 0.6,
+            "peak_rss_mb": 120.0,
+            "tokens_in": 0,
+            "tokens_out": 0,
+            "model_id": "offline-template-v1",
+            "status": "ok",
+        },
+        {
+            "timestamp_utc": "2026-12-08T00:00:02Z",
+            "stage": "llm",
+            "function": "engine.llm.generator.explain_recommendation",
+            "wall_ms": 210.0,
+            "peak_rss_mb": 125.0,
+            "tokens_in": 180,
+            "tokens_out": 42,
+            "model_id": "llama-3.3-70b-versatile",
+            "status": "ok",
+        },
+    ]
+    t_path.write_text("\n".join(json.dumps(s) for s in spans) + "\n", encoding="utf-8")
+    md = render_ai_track_form(
+        results_dir=tmp_path / "missing_results",
+        telemetry_path=t_path,
+        data_report_path=tmp_path / "missing_report.md",
+    )
+    expected_row = (
+        "| Explain an alert | `explain_recommendation` | 1 | 180.0 | 42.0 | "
+        "`llama-3.3-70b-versatile` | 210.000 |"
+    )
+    assert expected_row in md
+    assert "Offline Fallback Baseline" in md
+    assert "| 60.0 |" not in md

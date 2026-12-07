@@ -113,7 +113,8 @@ def _stage_latencies_rows(records: list[dict[str, Any]]) -> list[str]:
 
 
 def _llm_scenario_rows(records: list[dict[str, Any]]) -> list[str]:
-    summary = summarize_telemetry(records)["llm_by_function"]
+    import numpy as np
+
     scenarios = [
         ("Explain an alert", "explain_recommendation"),
         ("English work order", "generate_work_order_en"),
@@ -124,28 +125,70 @@ def _llm_scenario_rows(records: list[dict[str, Any]]) -> list[str]:
         "Model ID | p50 Latency (ms) |",
         "|---|---|---:|---:|---:|---|---:|",
     ]
+
+    llm_ok = [
+        r
+        for r in records
+        if r.get("stage") == "llm"
+        and r.get("status") == "ok"
+        and r.get("tokens_in") is not None
+        and r.get("tokens_out") is not None
+    ]
+    has_any_live = any(
+        str(r.get("model_id", "")).strip() not in {"", "offline-template-v1"} for r in llm_ok
+    )
+    offline_latencies_ms: list[float] = []
+
     for label, fn_short in scenarios:
-        info = summary.get(fn_short)
-        if info is None:
+        fn_rows = [r for r in llm_ok if str(r.get("function", "")).rsplit(".", 1)[-1] == fn_short]
+        live_rows = [
+            r
+            for r in fn_rows
+            if str(r.get("model_id", "")).strip() not in {"", "offline-template-v1"}
+        ]
+        off_rows = [
+            r for r in fn_rows if str(r.get("model_id", "")).strip() == "offline-template-v1"
+        ]
+        offline_latencies_ms.extend(float(r["wall_ms"]) for r in off_rows)
+
+        if live_rows:
+            tok_in = round(
+                sum(int(r["tokens_in"]) for r in live_rows) / len(live_rows),
+                1,
+            )
+            tok_out = round(
+                sum(int(r["tokens_out"]) for r in live_rows) / len(live_rows),
+                1,
+            )
+            models = ", ".join(sorted({str(r["model_id"]) for r in live_rows}))
+            p50 = float(np.percentile([float(r["wall_ms"]) for r in live_rows], 50.0))
+            rows.append(
+                f"| {label} | `{fn_short}` | {len(live_rows)} | "
+                f"{tok_in} | {tok_out} | `{models}` | {p50:.3f} |"
+            )
+        elif off_rows:
+            p50 = float(np.percentile([float(r["wall_ms"]) for r in off_rows], 50.0))
+            rows.append(
+                f"| {label} | `{fn_short}` | {len(off_rows)} | "
+                "0 (offline template; live LLM NOT MEASURED) | "
+                "0 (offline template; live LLM NOT MEASURED) | "
+                "`offline-template-v1` | "
+                f"{p50:.3f} |"
+            )
+        else:
             rows.append(
                 f"| {label} | `{fn_short}` | 0 | NOT MEASURED | NOT MEASURED | "
                 "NOT MEASURED | NOT MEASURED |"
             )
-        else:
-            model_ids = list(info.get("model_ids", []))
-            models = ", ".join(model_ids) if model_ids else "NOT MEASURED"
-            is_offline_only = model_ids == ["offline-template-v1"]
-            if is_offline_only and float(info["mean_tokens_in"]) == 0.0:
-                tok_in_str = "0 (offline template; live LLM NOT MEASURED)"
-                tok_out_str = "0 (offline template; live LLM NOT MEASURED)"
-            else:
-                tok_in_str = str(info["mean_tokens_in"])
-                tok_out_str = str(info["mean_tokens_out"])
-            rows.append(
-                f"| {label} | `{fn_short}` | {info['count']} | "
-                f"{tok_in_str} | {tok_out_str} | "
-                f"`{models}` | {info['p50_ms']:.3f} |"
-            )
+
+    if has_any_live and offline_latencies_ms:
+        off_p50 = float(np.percentile(offline_latencies_ms, 50.0))
+        rows.append("")
+        rows.append(
+            f"- **Offline Fallback Baseline:** `offline-template-v1` recorded `0` tokens across "
+            f"{len(offline_latencies_ms)} run(s) (`p50 = {off_p50:.3f} ms`), kept separate from "
+            "live provider token averages above."
+        )
     return rows
 
 

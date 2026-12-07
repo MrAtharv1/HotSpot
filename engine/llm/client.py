@@ -98,9 +98,15 @@ class LLMClient:
         resp.raise_for_status()
         data: dict[str, Any] = resp.json()
         text = str(data["choices"][0]["message"]["content"]).strip()
-        usage = data.get("usage", {})
-        tok_in = int(usage.get("prompt_tokens", estimate_token_count(prompt)))
-        tok_out = int(usage.get("completion_tokens", estimate_token_count(text)))
+        usage = data.get("usage")
+        if (
+            not isinstance(usage, dict)
+            or usage.get("prompt_tokens") is None
+            or usage.get("completion_tokens") is None
+        ):
+            raise ValueError("OpenAI-compatible response omitted usage token counts")
+        tok_in = int(usage["prompt_tokens"])
+        tok_out = int(usage["completion_tokens"])
         model = str(data.get("model", self.config.model_id))
         return text, tok_in, tok_out, model
 
@@ -120,9 +126,15 @@ class LLMClient:
         resp.raise_for_status()
         data: dict[str, Any] = resp.json()
         text = str(data["candidates"][0]["content"]["parts"][0]["text"]).strip()
-        meta = data.get("usageMetadata", {})
-        tok_in = int(meta.get("promptTokenCount", estimate_token_count(full_prompt)))
-        tok_out = int(meta.get("candidatesTokenCount", estimate_token_count(text)))
+        meta = data.get("usageMetadata")
+        if (
+            not isinstance(meta, dict)
+            or meta.get("promptTokenCount") is None
+            or meta.get("candidatesTokenCount") is None
+        ):
+            raise ValueError("Gemini response omitted usageMetadata token counts")
+        tok_in = int(meta["promptTokenCount"])
+        tok_out = int(meta["candidatesTokenCount"])
         return text, tok_in, tok_out, self.config.model_id
 
     def _call_anthropic(self, prompt: str, system_prompt: str) -> tuple[str, int, int, str]:
@@ -148,9 +160,15 @@ class LLMClient:
         resp.raise_for_status()
         data: dict[str, Any] = resp.json()
         text = str(data["content"][0]["text"]).strip()
-        usage = data.get("usage", {})
-        tok_in = int(usage.get("input_tokens", estimate_token_count(prompt)))
-        tok_out = int(usage.get("output_tokens", estimate_token_count(text)))
+        usage = data.get("usage")
+        if (
+            not isinstance(usage, dict)
+            or usage.get("input_tokens") is None
+            or usage.get("output_tokens") is None
+        ):
+            raise ValueError("Anthropic response omitted usage token counts")
+        tok_in = int(usage["input_tokens"])
+        tok_out = int(usage["output_tokens"])
         model = str(data.get("model", self.config.model_id))
         return text, tok_in, tok_out, model
 
