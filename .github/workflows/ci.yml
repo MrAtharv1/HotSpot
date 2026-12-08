@@ -26,7 +26,7 @@ jobs:
       - name: Set up Python 3.11 & install dependencies
         run: |
           uv python install 3.11
-          uv sync --locked --dev
+          uv sync --locked --extra dev
 
       - name: Run Ruff lint and format checks
         run: |
