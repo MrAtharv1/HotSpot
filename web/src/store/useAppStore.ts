@@ -1,5 +1,11 @@
 import { create } from "zustand";
-import type { TariffPresetId } from "@/types/api";
+import type {
+  AgentPerturbParams,
+  AgentQueueAssignment,
+  AgentQueueSummary,
+  AgentUiIntent,
+  TariffPresetId,
+} from "@/types/api";
 
 export type AppTheme = "dark" | "light";
 export type NavSection = "landing" | "tonight" | "duel" | "proof" | "lab" | "workorder";
@@ -55,6 +61,10 @@ interface AppState {
   rebalanceAmps: number;
   tariffPreset: TariffPresetId;
   probePlayedByDt: Record<string, boolean>;
+  agentHighlightDtIds: string[];
+  agentQueueOverride: AgentQueueAssignment[] | null;
+  agentQueueSummary: AgentQueueSummary | null;
+  agentPerturbDraft: AgentPerturbParams | null;
   toggleTheme: () => void;
   navigate: (path: string) => void;
   syncFromPopstate: () => void;
@@ -70,6 +80,8 @@ interface AppState {
   setRebalanceAmps: (amps: number) => void;
   setTariffPreset: (preset: TariffPresetId) => void;
   playProbeForDt: (dtId: string, played?: boolean) => void;
+  applyAgentUiIntent: (intent: AgentUiIntent | null, opts?: { autoNavigate?: boolean }) => void;
+  clearAgentPlanOverrides: () => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -87,6 +99,10 @@ export const useAppStore = create<AppState>((set) => ({
   rebalanceAmps: 0,
   tariffPreset: "standard_100kva",
   probePlayedByDt: {},
+  agentHighlightDtIds: [],
+  agentQueueOverride: null,
+  agentQueueSummary: null,
+  agentPerturbDraft: null,
 
   toggleTheme: () =>
     set((s) => {
@@ -133,4 +149,53 @@ export const useAppStore = create<AppState>((set) => ({
     set((s) => ({
       probePlayedByDt: { ...s.probePlayedByDt, [dtId]: played },
     })),
+
+  clearAgentPlanOverrides: () =>
+    set({
+      agentHighlightDtIds: [],
+      agentQueueOverride: null,
+      agentQueueSummary: null,
+      agentPerturbDraft: null,
+    }),
+
+  applyAgentUiIntent: (intent: AgentUiIntent | null, opts?: { autoNavigate?: boolean }) =>
+    set(() => {
+      if (!intent) return {};
+      if (intent.reset_plan) {
+        return {
+          agentHighlightDtIds: [],
+          agentQueueOverride: null,
+          agentQueueSummary: null,
+          agentPerturbDraft: null,
+        };
+      }
+      const next: Partial<AppState> = {
+        agentHighlightDtIds: intent.highlight_dt_ids ?? [],
+      };
+      if (intent.queue_override) {
+        next.agentQueueOverride = intent.queue_override;
+        next.agentQueueSummary = intent.queue_summary ?? null;
+        next.queueOpen = true;
+      }
+      if (intent.perturb_params) {
+        next.agentPerturbDraft = intent.perturb_params;
+      }
+      if (opts?.autoNavigate !== false) {
+        let targetPath: string | null = null;
+        if (intent.queue_override) targetPath = "/app";
+        else if (intent.perturb_params) targetPath = "/app/lab";
+        else if (intent.view === "unit" && intent.dt_id) {
+          targetPath = `/app/transformer/${encodeURIComponent(intent.dt_id)}`;
+        } else if (intent.view === "proof") {
+          targetPath = "/app/proof";
+        }
+        if (targetPath) {
+          if (typeof window !== "undefined" && window.location.pathname !== targetPath) {
+            window.history.pushState(null, "", targetPath);
+          }
+          next.route = parseRoute(targetPath);
+        }
+      }
+      return next;
+    }),
 }));

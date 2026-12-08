@@ -1,5 +1,8 @@
 import causalGraphJson from "@/data/results/causal_graph.json";
 import type {
+  AgentApproveResponse,
+  AgentProposedAction,
+  AgentTurnResponse,
   BenchmarkResponse,
   CausalGraph,
   ClaimRecord,
@@ -686,6 +689,232 @@ export async function getLabRealKaggle(): Promise<{
         },
         figure_url: "/twin_validation.svg",
         series: [],
+      },
+      mode: "offline",
+    };
+  }
+}
+
+const offlineProposals = new Map<string, AgentProposedAction>();
+
+export async function askAgent(
+  query: string,
+  opts?: { max_steps?: number; timeout_s?: number },
+): Promise<{ data: AgentTurnResponse; mode: DataSourceMode }> {
+  const controller = new AbortController();
+  const timeoutMs = Math.round((opts?.timeout_s ?? 15) * 1000) + 1500;
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(`${API_BASE}/agent/ask`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query,
+        max_steps: opts?.max_steps ?? 5,
+        timeout_s: opts?.timeout_s ?? 15.0,
+      }),
+      signal: controller.signal,
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = (await resp.json()) as AgentTurnResponse;
+    resolvedMode = "live";
+    return { data, mode: "live" };
+  } catch {
+    resolvedMode = "offline";
+    const t0 = performance.now();
+    const fleet = await loadOfflineFleet();
+    const q = query.trim();
+    const ql = q.toLowerCase();
+    const dtMatch = q.match(/\b(DT-(?:SCEN-[A-Z0-9]+|\d{1,4}))\b/i);
+    const dtId = dtMatch ? dtMatch[1].toUpperCase() : "DT-SCEN-SHAP";
+
+    if (/\b(poem|stock|bitcoin|crypto|hack|exponent)\b/i.test(ql)) {
+      return {
+        data: {
+          contract_version: "1.1.0",
+          provenance: "SCENARIO",
+          simulator_assumption: true,
+          status: "refused",
+          answer:
+            "Out of scope: I can only answer grounded queries about HOTSPOT transformer triage, causal diagnosis, dispatch plans, what-if stress tests, and verified claims.",
+          steps: [],
+          tool_calls: 0,
+          number_guard_passed: true,
+          number_guard_retries: 0,
+          number_guard_fallback: false,
+          model_id: "offline-agent-router-v1",
+          tokens_in: 0,
+          tokens_out: 0,
+          wall_ms: Number((performance.now() - t0).toFixed(2)),
+          cited_dt_ids: [],
+          cited_claim_ids: [],
+          proposed_action: null,
+          ui_intent: null,
+          untrusted_input_detected: false,
+          injection_blocked: false,
+        },
+        mode: "offline",
+      };
+    }
+
+    if (/\b(draft|work\s*order|workorder|prepare)\b/i.test(ql)) {
+      const woRes = await getWorkOrder(dtId);
+      const pid = `PROP-${Math.random().toString(16).slice(2, 10).toUpperCase()}`;
+      const prop: AgentProposedAction = {
+        proposal_id: pid,
+        kind: "workorder_draft",
+        dt_id: dtId,
+        action_type: woRes.data.action_type,
+        action_label: woRes.data.action_type.replace(/_/g, " "),
+        title: `${dtId}: Work order draft`,
+        summary: `Prepared ${woRes.data.estimated_crew_hours}h job (Rs ${woRes.data.estimated_cost_inr.toLocaleString("en-IN")}) awaiting operator approval.`,
+        status: "PENDING_APPROVAL",
+        crew_hours: woRes.data.estimated_crew_hours,
+        estimated_cost_inr: woRes.data.estimated_cost_inr,
+        work_order: woRes.data,
+      };
+      offlineProposals.set(pid, prop);
+      return {
+        data: {
+          contract_version: "1.1.0",
+          provenance: "SCENARIO",
+          simulator_assumption: true,
+          status: "ok",
+          answer: `Prepared work order ${pid} for ${dtId} (${woRes.data.estimated_crew_hours}h, Rs ${woRes.data.estimated_cost_inr.toLocaleString("en-IN")}). Status is PENDING_APPROVAL; click Approve & open to inspect.`,
+          steps: [
+            {
+              tool: "draft_workorder",
+              label: "Drafted work order",
+              ok: true,
+              wall_ms: 2.0,
+              summary: "Drafted work order: ok",
+            },
+          ],
+          tool_calls: 1,
+          number_guard_passed: true,
+          number_guard_retries: 0,
+          number_guard_fallback: false,
+          model_id: "offline-agent-router-v1",
+          tokens_in: 0,
+          tokens_out: 0,
+          wall_ms: Number((performance.now() - t0).toFixed(2)),
+          cited_dt_ids: [dtId],
+          cited_claim_ids: [],
+          proposed_action: prop,
+          ui_intent: {
+            view: "tonight",
+            dt_id: dtId,
+            highlight_dt_ids: [dtId],
+            queue_override: null,
+            queue_summary: null,
+            perturb_params: null,
+            reset_plan: false,
+          },
+          untrusted_input_detected: false,
+          injection_blocked: false,
+        },
+        mode: "offline",
+      };
+    }
+
+    const sorted = [...fleet.transformers]
+      .sort((a, b) => b.inferred_hotspot_c - a.inferred_hotspot_c)
+      .slice(0, 5);
+    const cannotTell = fleet.transformers.filter(
+      (r) => r.epistemic_state === "cannot_tell_probe_needed",
+    );
+    const listRows = /\b(not sure|cannot tell|moisture|probe|test)\b/i.test(ql)
+      ? cannotTell
+      : sorted;
+
+    return {
+      data: {
+        contract_version: "1.1.0",
+        provenance: "SCENARIO",
+        simulator_assumption: true,
+        status: "ok",
+        answer: `Offline fleet mode inspected ${fleet.fleet_size} units. Highlighted ${listRows
+          .slice(0, 4)
+          .map((r) => `${r.dt_id} (${r.inferred_hotspot_c.toFixed(1)} C)`)
+          .join(", ")}.`,
+        steps: [
+          {
+            tool: "get_fleet",
+            label: "Checked fleet",
+            ok: true,
+            wall_ms: 1.5,
+            summary: "Checked fleet: ok",
+          },
+        ],
+        tool_calls: 1,
+        number_guard_passed: true,
+        number_guard_retries: 0,
+        number_guard_fallback: false,
+        model_id: "offline-agent-router-v1",
+        tokens_in: 0,
+        tokens_out: 0,
+        wall_ms: Number((performance.now() - t0).toFixed(2)),
+        cited_dt_ids: listRows.slice(0, 4).map((r) => r.dt_id),
+        cited_claim_ids: [],
+        proposed_action: null,
+        ui_intent: {
+          view: "tonight",
+          dt_id: listRows[0]?.dt_id ?? null,
+          highlight_dt_ids: listRows.slice(0, 4).map((r) => r.dt_id),
+          queue_override: null,
+          queue_summary: null,
+          perturb_params: null,
+          reset_plan: false,
+        },
+        untrusted_input_detected: false,
+        injection_blocked: false,
+      },
+      mode: "offline",
+    };
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+export async function approveAgentProposal(
+  proposalId: string,
+  approve: boolean,
+): Promise<{ data: AgentApproveResponse; mode: DataSourceMode }> {
+  try {
+    const resp = await fetch(`${API_BASE}/agent/approve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ proposal_id: proposalId, approve }),
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = (await resp.json()) as AgentApproveResponse;
+    resolvedMode = "live";
+    return { data, mode: "live" };
+  } catch {
+    resolvedMode = "offline";
+    const existing = offlineProposals.get(proposalId);
+    const updated: AgentProposedAction = existing
+      ? { ...existing, status: approve ? "APPROVED" : "DISMISSED" }
+      : {
+          proposal_id: proposalId,
+          kind: "workorder_draft",
+          dt_id: "DT-SCEN-SHAP",
+          action_type: "phase_rebalance",
+          action_label: "Rebalance R/Y/B Phases",
+          title: "DT-SCEN-SHAP: Work order draft",
+          summary: "Offline proposal state updated.",
+          status: approve ? "APPROVED" : "DISMISSED",
+          crew_hours: 3,
+          estimated_cost_inr: 3500,
+          work_order: null,
+        };
+    offlineProposals.set(proposalId, updated);
+    return {
+      data: {
+        contract_version: "1.1.0",
+        provenance: "SCENARIO",
+        simulator_assumption: true,
+        proposal: updated,
       },
       mode: "offline",
     };

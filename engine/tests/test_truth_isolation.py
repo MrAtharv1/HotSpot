@@ -6,7 +6,7 @@ import ast
 from pathlib import Path
 
 ENGINE_ROOT = Path(__file__).resolve().parents[1]
-FORBIDDEN_DIRS = ("twin", "causal", "decide", "llm", "api")
+FORBIDDEN_DIRS = ("twin", "causal", "decide", "llm", "api", "agent")
 FORBIDDEN_TARGET = "engine.world.truth"
 FORBIDDEN_ATTRS = ("benchmark_truth_record", "_truth")
 

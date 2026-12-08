@@ -37,6 +37,10 @@ export function TonightScreen({ fleet }: TonightScreenProps) {
   const queueCursor = useAppStore((s) => s.queueCursor);
   const setQueueCursor = useAppStore((s) => s.setQueueCursor);
   const theme = useAppStore((s) => s.theme);
+  const agentHighlightDtIds = useAppStore((s) => s.agentHighlightDtIds);
+  const agentQueueOverride = useAppStore((s) => s.agentQueueOverride);
+  const agentQueueSummary = useAppStore((s) => s.agentQueueSummary);
+  const clearAgentPlanOverrides = useAppStore((s) => s.clearAgentPlanOverrides);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
@@ -187,13 +191,14 @@ export function TonightScreen({ fleet }: TonightScreenProps) {
         ctx.fillStyle = color;
         ctx.fill();
 
-        // Highlight hovered or active queue item
+        // Highlight hovered, active queue item, or Cmd+K agent-matched units
         const activeQueueDt = queueOpen ? rankedQueue[queueCursor]?.row.dt_id : null;
-        if (hoverInfo?.row.dt_id === t.dt_id || activeQueueDt === t.dt_id) {
+        const isAgentHighlighted = agentHighlightDtIds.includes(t.dt_id);
+        if (hoverInfo?.row.dt_id === t.dt_id || activeQueueDt === t.dt_id || isAgentHighlighted) {
           ctx.beginPath();
           ctx.arc(x, y, r + ringThickness + 4.5, 0, Math.PI * 2);
-          ctx.strokeStyle = primaryInk;
-          ctx.lineWidth = 1;
+          ctx.strokeStyle = isAgentHighlighted ? SAFE_TEAL : primaryInk;
+          ctx.lineWidth = isAgentHighlighted ? 1.5 : 1;
           ctx.stroke();
         }
 
@@ -359,21 +364,69 @@ export function TonightScreen({ fleet }: TonightScreenProps) {
         <aside className="absolute right-0 top-0 bottom-0 lg:static z-30 w-full max-w-[360px] shrink-0 h-full bg-bg1 hairline-l flex flex-col">
           <div className="px-4 py-3 hairline-b flex items-center justify-between">
             <div>
-              <div className="text-15 font-medium text-ink-primary">Crew dispatch queue</div>
-              <div className="text-12 text-ink-tertiary">Ranked by ₹ saved per crew-h</div>
+              <div className="text-15 font-medium text-ink-primary">
+                {agentQueueOverride ? "Agent crew plan" : "Crew dispatch queue"}
+              </div>
+              <div className="text-12 text-ink-tertiary">
+                {agentQueueSummary
+                  ? `${agentQueueSummary.used_hours} / ${agentQueueSummary.budget_hours} crew-h · ${agentQueueSummary.selected_count} jobs`
+                  : "Ranked by ₹ saved per crew-h"}
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setQueueOpen(false)}
-              className="p-1 rounded-sm6 text-ink-secondary hover:bg-bg2"
-              aria-label="Close queue"
-            >
-              <X strokeWidth={1.5} className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              {agentQueueOverride && (
+                <button
+                  type="button"
+                  onClick={() => clearAgentPlanOverrides()}
+                  className="px-2 py-0.5 rounded-sm6 bg-bg2 hairline text-12 text-heat-amber hover:text-ink-primary"
+                >
+                  Reset plan
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setQueueOpen(false)}
+                className="p-1 rounded-sm6 text-ink-secondary hover:bg-bg2"
+                aria-label="Close queue"
+              >
+                <X strokeWidth={1.5} className="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
-            {rankedQueue.map((item, idx) => {
+            {agentQueueOverride ? (
+              agentQueueOverride.length === 0 ? (
+                <div className="p-3 text-12 text-ink-tertiary">
+                  No positive-value jobs fit inside this crew-hour constraint.
+                </div>
+              ) : (
+                agentQueueOverride.map((item) => (
+                  <button
+                    key={item.dt_id}
+                    type="button"
+                    onClick={() => navigate(`/app/transformer/${encodeURIComponent(item.dt_id)}`)}
+                    className="w-full text-left px-3 py-2.5 rounded-sm6 bg-bg1 hairline hover:bg-bg2 transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="mono-num text-13 font-medium text-ink-primary">
+                        {item.dt_id}
+                      </span>
+                      <span className="mono-num text-12 text-safe-teal">
+                        {`${item.crew_hours}h · ₹${formatCurrencyInr(item.cost_inr)}`}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between gap-2 text-12 text-ink-secondary">
+                      <span className="truncate">{`${item.feeder} · ${item.action_label}`}</span>
+                      <span className="mono-num shrink-0">
+                        {`₹${formatCurrencyInr(item.net_benefit_inr)} net`}
+                      </span>
+                    </div>
+                  </button>
+                ))
+              )
+            ) : (
+              rankedQueue.map((item, idx) => {
               const selected = idx === queueCursor;
               const isCannotTell = item.row.epistemic_state === "cannot_tell_probe_needed";
               return (
@@ -413,7 +466,8 @@ export function TonightScreen({ fleet }: TonightScreenProps) {
                   </div>
                 </button>
               );
-            })}
+            })
+            )}
           </div>
         </aside>
       )}

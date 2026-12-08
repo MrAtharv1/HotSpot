@@ -45,6 +45,7 @@ const IOT_TEXT = {
 export function LabScreen({ onModeUpdate }: LabScreenProps) {
   const setCausalDrawerOpen = useAppStore((s) => s.setCausalDrawerOpen);
   const tariffPreset = useAppStore((s) => s.tariffPreset);
+  const agentPerturbDraft = useAppStore((s) => s.agentPerturbDraft);
 
   const [tab, setTab] = useState<LabTabId>("perturb");
 
@@ -57,6 +58,34 @@ export function LabScreen({ onModeUpdate }: LabScreenProps) {
   const [result, setResult] = useState<PerturbResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!agentPerturbDraft) return;
+    setTab("perturb");
+    setHeatwaveDelta(agentPerturbDraft.heatwave_delta_c);
+    setPhaseSkewPct(Math.round(agentPerturbDraft.phase_skew * 100));
+    setCoolingMult(agentPerturbDraft.cooling_degrade_mult);
+    setForceTimeout(false);
+    void (async () => {
+      setLoading(true);
+      try {
+        const { data, mode } = await postPerturb({
+          dt_id: agentPerturbDraft.dt_id,
+          heatwave_delta_c: agentPerturbDraft.heatwave_delta_c,
+          phase_skew: agentPerturbDraft.phase_skew,
+          cooling_degrade_mult: agentPerturbDraft.cooling_degrade_mult,
+          timeout_s: 12.0,
+          tariff_preset: agentPerturbDraft.tariff_preset,
+        });
+        setResult(data);
+        onModeUpdate(mode);
+      } catch {
+        setErr("Perturbation request failed");
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [agentPerturbDraft, onModeUpdate]);
 
   // Tab 2: Real Indian IoT Unit
   const [kaggleData, setKaggleData] = useState<RealKaggleResponse | null>(null);

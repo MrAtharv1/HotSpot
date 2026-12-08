@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hotspot.local/contracts/v1.1.0/AgentTurn.schema.json",
+  "title": "AgentTurn",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "provenance",
+    "simulator_assumption",
+    "status",
+    "answer",
+    "steps",
+    "tool_calls",
+    "number_guard_passed",
+    "number_guard_retries",
+    "number_guard_fallback",
+    "model_id",
+    "tokens_in",
+    "tokens_out",
+    "wall_ms",
+    "cited_dt_ids",
+    "cited_claim_ids",
+    "proposed_action",
+    "ui_intent",
+    "untrusted_input_detected",
+    "injection_blocked"
+  ],
+  "properties": {
+    "contract_version": { "const": "1.1.0" },
+    "provenance": { "enum": ["MEASURED", "SCENARIO"] },
+    "simulator_assumption": { "type": "boolean" },
+    "status": { "enum": ["ok", "refused", "timeout", "fallback"] },
+    "answer": { "type": "string", "minLength": 1 },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tool", "label", "ok", "wall_ms", "summary"],
+        "properties": {
+          "tool": { "type": "string", "minLength": 1 },
+          "label": { "type": "string", "minLength": 1 },
+          "ok": { "type": "boolean" },
+          "wall_ms": { "type": "number", "minimum": 0 },
+          "summary": { "type": "string" }
+        }
+      }
+    },
+    "tool_calls": { "type": "integer", "minimum": 0 },
+    "number_guard_passed": { "type": "boolean" },
+    "number_guard_retries": { "type": "integer", "minimum": 0 },
+    "number_guard_fallback": { "type": "boolean" },
+    "model_id": { "type": "string", "minLength": 1 },
+    "tokens_in": { "type": "integer", "minimum": 0 },
+    "tokens_out": { "type": "integer", "minimum": 0 },
+    "wall_ms": { "type": "number", "minimum": 0 },
+    "cited_dt_ids": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "cited_claim_ids": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "proposed_action": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "proposal_id",
+        "kind",
+        "dt_id",
+        "action_type",
+        "action_label",
+        "title",
+        "summary",
+        "status",
+        "crew_hours",
+        "estimated_cost_inr",
+        "work_order"
+      ],
+      "properties": {
+        "proposal_id": { "type": "string", "minLength": 3 },
+        "kind": { "enum": ["workorder_draft"] },
+        "dt_id": { "type": "string", "minLength": 1 },
+        "action_type": { "type": "string", "minLength": 1 },
+        "action_label": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["PENDING_APPROVAL", "APPROVED", "DISMISSED"] },
+        "crew_hours": { "type": "number", "minimum": 0 },
+        "estimated_cost_inr": { "type": "number", "minimum": 0 },
+        "work_order": { "type": ["object", "null"] }
+      }
+    },
+    "ui_intent": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "view",
+        "dt_id",
+        "highlight_dt_ids",
+        "queue_override",
+        "queue_summary",
+        "perturb_params",
+        "reset_plan"
+      ],
+      "properties": {
+        "view": {
+          "type": ["string", "null"],
+          "enum": ["tonight", "unit", "lab", "proof", "workorder", null]
+        },
+        "dt_id": { "type": ["string", "null"] },
+        "highlight_dt_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "queue_override": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "dt_id",
+              "action_type",
+              "action_label",
+              "feeder",
+              "crew_hours",
+              "cost_inr",
+              "expected_failures_prevented",
+              "net_benefit_inr"
+            ],
+            "properties": {
+              "dt_id": { "type": "string", "minLength": 1 },
+              "action_type": { "type": "string", "minLength": 1 },
+              "action_label": { "type": "string", "minLength": 1 },
+              "feeder": { "type": "string", "minLength": 1 },
+              "crew_hours": { "type": "number", "minimum": 0 },
+              "cost_inr": { "type": "number", "minimum": 0 },
+              "expected_failures_prevented": { "type": "number", "minimum": 0 },
+              "net_benefit_inr": { "type": "number" }
+            }
+          }
+        },
+        "queue_summary": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": [
+            "budget_hours",
+            "used_hours",
+            "selected_count",
+            "excluded_feeders",
+            "excluded_actions",
+            "before_hour",
+            "tariff_preset"
+          ],
+          "properties": {
+            "budget_hours": { "type": "number", "minimum": 0 },
+            "used_hours": { "type": "number", "minimum": 0 },
+            "selected_count": { "type": "integer", "minimum": 0 },
+            "excluded_feeders": { "type": "array", "items": { "type": "string" } },
+            "excluded_actions": { "type": "array", "items": { "type": "string" } },
+            "before_hour": { "type": ["integer", "null"] },
+            "tariff_preset": { "type": "string" }
+          }
+        },
+        "perturb_params": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": [
+            "dt_id",
+            "heatwave_delta_c",
+            "phase_skew",
+            "cooling_degrade_mult",
+            "tariff_preset",
+            "perturbed_peak_hotspot_c",
+            "recommended_action",
+            "recommended_action_label"
+          ],
+          "properties": {
+            "dt_id": { "type": "string", "minLength": 1 },
+            "heatwave_delta_c": { "type": "number" },
+            "phase_skew": { "type": "number" },
+            "cooling_degrade_mult": { "type": "number" },
+            "tariff_preset": { "type": "string" },
+            "perturbed_peak_hotspot_c": { "type": "number" },
+            "recommended_action": { "type": "string" },
+            "recommended_action_label": { "type": "string" }
+          }
+        },
+        "reset_plan": { "type": "boolean" }
+      }
+    },
+    "untrusted_input_detected": { "type": "boolean" },
+    "injection_blocked": { "type": "boolean" }
+  }
+}

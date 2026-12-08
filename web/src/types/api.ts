@@ -395,3 +395,97 @@ export interface RealKaggleResponse {
   figure_url: string;
   series: RealKaggleSeriesPoint[];
 }
+
+export interface AgentStep {
+  tool: string;
+  label: string;
+  ok: boolean;
+  wall_ms: number;
+  summary: string;
+}
+
+export interface AgentProposedAction {
+  proposal_id: string;
+  kind: "workorder_draft";
+  dt_id: string;
+  action_type: string;
+  action_label: string;
+  title: string;
+  summary: string;
+  status: "PENDING_APPROVAL" | "APPROVED" | "DISMISSED";
+  crew_hours: number;
+  estimated_cost_inr: number;
+  work_order: WorkOrder | null;
+}
+
+export interface AgentQueueAssignment {
+  dt_id: string;
+  action_type: string;
+  action_label: string;
+  feeder: string;
+  crew_hours: number;
+  cost_inr: number;
+  expected_failures_prevented: number;
+  net_benefit_inr: number;
+}
+
+export interface AgentQueueSummary {
+  budget_hours: number;
+  used_hours: number;
+  selected_count: number;
+  excluded_feeders: string[];
+  excluded_actions: string[];
+  before_hour: number | null;
+  tariff_preset: string;
+}
+
+export interface AgentPerturbParams {
+  dt_id: string;
+  heatwave_delta_c: number;
+  phase_skew: number;
+  cooling_degrade_mult: number;
+  tariff_preset: TariffPresetId;
+  perturbed_peak_hotspot_c: number;
+  recommended_action: string;
+  recommended_action_label: string;
+}
+
+export interface AgentUiIntent {
+  view: "tonight" | "unit" | "lab" | "proof" | "workorder" | null;
+  dt_id: string | null;
+  highlight_dt_ids: string[];
+  queue_override: AgentQueueAssignment[] | null;
+  queue_summary: AgentQueueSummary | null;
+  perturb_params: AgentPerturbParams | null;
+  reset_plan: boolean;
+}
+
+export interface AgentTurnResponse {
+  contract_version: "1.1.0";
+  provenance: "MEASURED" | "SCENARIO";
+  simulator_assumption: boolean;
+  status: "ok" | "refused" | "timeout" | "fallback";
+  answer: string;
+  steps: AgentStep[];
+  tool_calls: number;
+  number_guard_passed: boolean;
+  number_guard_retries: number;
+  number_guard_fallback: boolean;
+  model_id: string;
+  tokens_in: number;
+  tokens_out: number;
+  wall_ms: number;
+  cited_dt_ids: string[];
+  cited_claim_ids: string[];
+  proposed_action: AgentProposedAction | null;
+  ui_intent: AgentUiIntent | null;
+  untrusted_input_detected: boolean;
+  injection_blocked: boolean;
+}
+
+export interface AgentApproveResponse {
+  contract_version: "1.1.0";
+  provenance: "SCENARIO";
+  simulator_assumption: boolean;
+  proposal: AgentProposedAction;
+}

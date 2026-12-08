@@ -94,7 +94,7 @@ def _inspect_hardware() -> tuple[str, str]:
 def _stage_latencies_rows(records: list[dict[str, Any]]) -> list[str]:
     summary = summarize_telemetry(records)
     stages = summary["stages"]
-    ordered = ("load", "twin", "discovery", "ladder", "probe", "llm", "api")
+    ordered = ("load", "twin", "discovery", "ladder", "probe", "llm", "agent", "api")
     assert set(ordered) == VALID_STAGES
     rows = [
         "| Stage | Samples | p50 Latency (ms) | p95 Latency (ms) | Max Peak RSS (MiB) |",
@@ -350,8 +350,12 @@ def render_ai_track_form(
             "4. **Words-Only LLM Layer (`engine/llm`):** Translates validated recommendations into "
             "bilingual English/Hindi field work orders and 2-sentence explanations gated by a "
             "strict regex Number Guard that falls back deterministically on unmatched numbers.\n"
-            "5. **Contracts & API (`engine/api`):** FastAPI service validating all responses "
-            "against frozen `/contracts/schemas/` (`v1.0.0`) with live & `DEMO_OFFLINE=1` parity."
+            "5. **Bounded Dispatch Agent (`engine/agent`):** Dispatcher (`max_steps=5`, "
+            "`15.0s` timeout) using 9 schema-validated tools with HITL work-order approval, "
+            "untrusted note delimiters, retry-once Number Guard, and offline fallback.\n"
+            "6. **Contracts & API (`engine/api`):** FastAPI service validating responses against "
+            "`/contracts/schemas/` (`v1.0.0` frozen + `AgentTurn v1.1.0`), "
+            "with live and `DEMO_OFFLINE=1` parity."
         ),
         "",
     ]

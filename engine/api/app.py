@@ -101,6 +101,21 @@ class PerturbRequest(BaseModel):
     tariff_preset: str = Field(default="standard_100kva")
 
 
+class AgentAskRequest(BaseModel):
+    """Input payload for Phase 13 bounded dispatch agent queries."""
+
+    query: str = Field(min_length=1, max_length=1500)
+    max_steps: int = Field(default=5, ge=1, le=5)
+    timeout_s: float = Field(default=15.0, gt=0.5, le=30.0)
+
+
+class AgentApproveRequest(BaseModel):
+    """Human-in-the-loop approval or dismissal payload for drafted proposals."""
+
+    proposal_id: str = Field(min_length=3, max_length=64)
+    approve: bool = True
+
+
 def _git_hash() -> str:
     try:
         return (
@@ -431,6 +446,10 @@ class _RuntimeState:
         self._grid_cache: dict[str, dict[str, Any]] = {}
         self._probe_cache: dict[str, dict[str, Any]] = {}
         self._real_kaggle_cache: dict[str, Any] | None = None
+        self.blocked_dt_ids: set[str] = set()
+        self.outcomes: list[dict[str, Any]] = []
+        self.pending_proposals: dict[str, dict[str, Any]] = {}
+        self.approved_work_orders: dict[str, dict[str, Any]] = {}
 
     def world(self) -> HiddenWorld:
         if self.offline:
@@ -745,6 +764,276 @@ class _RuntimeState:
         }
         self._probe_cache[dt_id] = no_probe
         return no_probe
+
+    def get_claims(self) -> dict[str, Any]:
+        raw_yaml = yaml.safe_load(CLAIMS_PATH.read_text(encoding="utf-8"))
+        validated: list[dict[str, Any]] = []
+        for entry in raw_yaml.get("claims", []):
+            prov = entry["provenance"]
+            val = entry.get("value")
+            unit = entry.get("unit")
+            src_file = entry.get("source_result_file")
+            if prov == "MEASURED" and src_file:
+                res_path = REPO_ROOT / src_file
+                if res_path.exists():
+                    doc = _load_json(res_path)
+                    ptr = entry.get("json_pointer")
+                    target = _resolve_json_pointer(doc, ptr) if ptr else doc
+                    if isinstance(target, dict) and "value" in target:
+                        val = target["value"]
+                        unit = unit or target.get("metric")
+                    elif isinstance(target, (int, float, str)):
+                        val = target
+
+            claim_obj: dict[str, Any] = {
+                "contract_version": CONTRACT_VERSION,
+                "id": str(entry["id"]),
+                "provenance": prov,
+                "statement": str(entry["statement"]),
+                "value": val,
+                "unit": unit,
+                "source_result_file": src_file,
+                "url": entry.get("url"),
+                "retrieved_at": entry.get("retrieved_at"),
+                "assumptions": list(entry.get("assumptions", [])),
+                "simulator_assumption": bool(entry.get("simulator_assumption", False)),
+            }
+            _validate_contract("Claim", claim_obj)
+            validated.append(claim_obj)
+
+        return {
+            "provenance": "MEASURED",
+            "result_file": "claims.yaml",
+            "claims": validated,
+        }
+
+    def simulate_perturb(
+        self,
+        dt_id: str,
+        heatwave_delta_c: float = 4.0,
+        phase_skew: float = 0.15,
+        cooling_degrade_mult: float = 1.25,
+        tariff_preset: str = "standard_100kva",
+        timeout_s: float = 5.0,
+    ) -> dict[str, Any]:
+        t0 = time.perf_counter()
+        if timeout_s <= 0.0:
+            _rec, cached_ladder = self.get_recommendation_and_ladder(dt_id, tau=0.06)
+            return {
+                "provenance": "SCENARIO",
+                "simulator_assumption": True,
+                "result_file": "contracts/fixtures/InterventionLadder.fixture.json",
+                "dt_id": dt_id,
+                "fallback_used": True,
+                "fallback_reason": "timeout_s <= 0.0; returned nearest cached scenario.",
+                "refit_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+                "perturbed_peak_hotspot_c": float(
+                    cached_ladder["options"][0]["expected_peak_hotspot_c"]
+                ),
+                "ladder": cached_ladder,
+            }
+
+        base_meter = self._meter_for_dt(dt_id, days_for_offline=12)
+        clean = clean_meter_inputs_causal(base_meter)
+        skew = float(np.clip(phase_skew, -0.45, 0.45))
+        total_i = clean.i_r_a + clean.i_y_a + clean.i_b_a
+        i_r = np.maximum(0.0, clean.i_r_a + skew * total_i * 0.35)
+        i_y = np.maximum(0.0, clean.i_y_a - skew * total_i * 0.175)
+        i_b = np.maximum(0.0, clean.i_b_a - skew * total_i * 0.175)
+        i_n = np.abs(i_r - 0.5 * (i_y + i_b))
+        amb = clean.ambient_c + float(heatwave_delta_c)
+        perturbed_meter = MeterInputs(
+            timestamps_utc=clean.timestamps_utc,
+            i_r_a=i_r,
+            i_y_a=i_y,
+            i_b_a=i_b,
+            i_n_a=i_n,
+            ambient_c=amb,
+            rated_kva=clean.rated_kva,
+            dt_min=clean.dt_min,
+            rated_v_ll=clean.rated_v_ll,
+        )
+
+        perturbed_params = ThermalParams(
+            rated_kva=clean.rated_kva,
+            rated_v_ll=clean.rated_v_ll,
+            delta_theta_or_k=55.0 * float(cooling_degrade_mult),
+        )
+        synth_oil, synth_hot, _pu, _imb = _quick_thermal_stats(
+            perturbed_meter, base_params=perturbed_params
+        )
+
+        if tariff_preset not in TARIFF_PRESETS:
+            raise HTTPException(
+                status_code=400, detail=f"Unsupported tariff_preset: {tariff_preset!r}"
+            )
+        tariff_cfg = build_decision_config_for_tariff(
+            tariff_preset, risk_threshold_tau=0.06, n_bootstrap=10, seed=self.seed
+        )
+        split = make_time_blocked_split(len(perturbed_meter), train_frac=0.60, cal_frac=0.20)
+        if (time.perf_counter() - t0) > timeout_s:
+            _rec, cached_ladder = self.get_recommendation_and_ladder(
+                dt_id, tau=0.06, tariff_preset=tariff_preset
+            )
+            return {
+                "provenance": "SCENARIO",
+                "simulator_assumption": True,
+                "result_file": "contracts/fixtures/InterventionLadder.fixture.json",
+                "dt_id": dt_id,
+                "fallback_used": True,
+                "fallback_reason": f"Exceeded timeout_s={timeout_s:.3f}s before twin refit.",
+                "refit_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+                "perturbed_peak_hotspot_c": float(np.max(synth_hot)),
+                "ladder": cached_ladder,
+            }
+
+        twin = ZeroSensorThermalTwin(residual_kind="ridge", seed=self.seed)
+        twin.fit(
+            train_inputs=perturbed_meter.slice(split.train_slice.start, split.train_slice.stop),
+            train_oil_c=synth_oil[split.train_slice],
+            cal_inputs=perturbed_meter.slice(split.cal_slice.start, split.cal_slice.stop),
+            cal_oil_c=synth_oil[split.cal_slice],
+        )
+        test_meter = perturbed_meter.slice(split.test_slice.start, split.test_slice.stop)
+        pred = twin.predict(test_meter)
+
+        if (time.perf_counter() - t0) > timeout_s:
+            _rec, cached_ladder = self.get_recommendation_and_ladder(
+                dt_id, tau=0.06, tariff_preset=tariff_preset
+            )
+            return {
+                "provenance": "SCENARIO",
+                "simulator_assumption": True,
+                "result_file": "contracts/fixtures/InterventionLadder.fixture.json",
+                "dt_id": dt_id,
+                "fallback_used": True,
+                "fallback_reason": f"Exceeded timeout_s={timeout_s:.3f}s after twin refit.",
+                "refit_ms": round((time.perf_counter() - t0) * 1000.0, 3),
+                "perturbed_peak_hotspot_c": round(float(np.max(pred.theta_h_hat_c)), 2),
+                "ladder": cached_ladder,
+            }
+
+        post = self._get_posterior(dt_id)
+        rec = evaluate_action_ladder(
+            dt_id=dt_id,
+            meter_inputs=test_meter,
+            posterior=post,
+            cfg=tariff_cfg,
+            base_params=perturbed_params,
+        )
+        ladder_json = to_intervention_ladder_contract(
+            rec, seed=self.seed, git_hash=self.git_hash, validate=True
+        )
+        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
+        if elapsed_ms / 1000.0 > timeout_s:
+            _rec, cached_ladder = self.get_recommendation_and_ladder(
+                dt_id, tau=0.06, tariff_preset=tariff_preset
+            )
+            return {
+                "provenance": "SCENARIO",
+                "simulator_assumption": True,
+                "result_file": "contracts/fixtures/InterventionLadder.fixture.json",
+                "dt_id": dt_id,
+                "fallback_used": True,
+                "fallback_reason": f"Exceeded timeout_s={timeout_s:.3f}s after ladder refit.",
+                "refit_ms": elapsed_ms,
+                "perturbed_peak_hotspot_c": round(float(np.max(pred.theta_h_hat_c)), 2),
+                "ladder": cached_ladder,
+            }
+
+        return {
+            "provenance": "SCENARIO" if self.offline else "MEASURED",
+            "simulator_assumption": True,
+            "result_file": (
+                "contracts/fixtures/InterventionLadder.fixture.json" if self.offline else None
+            ),
+            "dt_id": dt_id,
+            "fallback_used": False,
+            "fallback_reason": None,
+            "refit_ms": elapsed_ms,
+            "perturbed_peak_hotspot_c": round(float(np.max(pred.theta_h_hat_c)), 2),
+            "ladder": ladder_json,
+        }
+
+    def update_posterior_with_probe(
+        self, dt_id: str, probe_type: str, probe_reading: float
+    ) -> dict[str, Any]:
+        from engine.agent.tools import format_hypothesis_label
+
+        if not self.offline:
+            obs = self._get_obs(dt_id)
+            ev = DiagnosticEvidence(
+                install_year=obs.install_year,
+                rated_kva=obs.rated_kva,
+                i_r_a=obs.i_r_a,
+                i_y_a=obs.i_y_a,
+                i_b_a=obs.i_b_a,
+                v_r_v=obs.v_r_v,
+                v_y_v=obs.v_y_v,
+                v_b_v=obs.v_b_v,
+                rated_v_ll=obs.rated_v_ll,
+                probe_moisture_pct=(
+                    float(probe_reading) if probe_type == "probe_oil_moisture" else None
+                ),
+                probe_ct_ratio=float(probe_reading) if probe_type == "probe_ct_clamp" else None,
+                probe_ir_residual_c=(
+                    float(probe_reading) if probe_type == "probe_ir_thermography" else None
+                ),
+            )
+        else:
+            detail = self.get_transformer_detail(dt_id)
+            series = detail["series"]
+            i_r = np.array([float(s["i_r_a"]) for s in series], dtype=np.float64)
+            i_y = np.array([float(s["i_y_a"]) for s in series], dtype=np.float64)
+            i_b = np.array([float(s["i_b_a"]) for s in series], dtype=np.float64)
+            v_nom = np.full_like(i_r, float(detail["rated_v_ll"]) / np.sqrt(3.0))
+            ev = DiagnosticEvidence(
+                install_year=int(detail["install_year"]),
+                rated_kva=float(detail["rated_kva"]),
+                i_r_a=i_r,
+                i_y_a=i_y,
+                i_b_a=i_b,
+                v_r_v=v_nom,
+                v_y_v=v_nom,
+                v_b_v=v_nom,
+                rated_v_ll=float(detail["rated_v_ll"]),
+                probe_moisture_pct=(
+                    float(probe_reading) if probe_type == "probe_oil_moisture" else None
+                ),
+                probe_ct_ratio=float(probe_reading) if probe_type == "probe_ct_clamp" else None,
+                probe_ir_residual_c=(
+                    float(probe_reading) if probe_type == "probe_ir_thermography" else None
+                ),
+            )
+
+        post = infer_hypothesis_posterior(ev)
+        self._posterior_cache[dt_id] = post
+        for key in [k for k in self._rec_cache if k[0] == dt_id]:
+            del self._rec_cache[key]
+        for key in [k for k in self._ladder_cache if k[0] == dt_id]:
+            del self._ladder_cache[key]
+        if post.status is EpistemicStatus.IDENTIFIED:
+            self._probe_cache[dt_id] = {
+                "contract_version": CONTRACT_VERSION,
+                "provenance": "SCENARIO",
+                "simulator_assumption": True,
+                "propose_probe": False,
+                "dt_id": dt_id,
+                "reason": f"Cause updated from {probe_type} reading ({probe_reading}).",
+            }
+        else:
+            self._probe_cache.pop(dt_id, None)
+
+        return {
+            "dt_id": dt_id,
+            "probe_type": probe_type,
+            "probe_reading": float(probe_reading),
+            "epistemic_state": post.status.value,
+            "map_hypothesis": post.map_hypothesis.value,
+            "map_label": format_hypothesis_label(post.map_hypothesis.value),
+            "map_probability": round(float(post.posterior[post.map_hypothesis]), 4),
+            "posterior": {k.value: round(float(v), 4) for k, v in post.posterior.items()},
+        }
 
     def get_lab_real_kaggle(self) -> dict[str, Any]:
         if self._real_kaggle_cache is not None:
@@ -1110,145 +1399,14 @@ def create_app(
     @app.post("/perturb")
     @traced("api")
     def post_perturb(req: PerturbRequest) -> dict[str, Any]:
-        t0 = time.perf_counter()
-        if req.timeout_s <= 0.0:
-            _rec, cached_ladder = state.get_recommendation_and_ladder(req.dt_id, tau=0.06)
-            return {
-                "provenance": "SCENARIO",
-                "simulator_assumption": True,
-                "result_file": "contracts/fixtures/InterventionLadder.fixture.json",
-                "dt_id": req.dt_id,
-                "fallback_used": True,
-                "fallback_reason": "timeout_s <= 0.0; returned nearest cached scenario.",
-                "refit_ms": round((time.perf_counter() - t0) * 1000.0, 3),
-                "perturbed_peak_hotspot_c": float(
-                    cached_ladder["options"][0]["expected_peak_hotspot_c"]
-                ),
-                "ladder": cached_ladder,
-            }
-
-        base_meter = state._meter_for_dt(req.dt_id, days_for_offline=12)
-        clean = clean_meter_inputs_causal(base_meter)
-        skew = float(np.clip(req.phase_skew, -0.45, 0.45))
-        total_i = clean.i_r_a + clean.i_y_a + clean.i_b_a
-        i_r = np.maximum(0.0, clean.i_r_a + skew * total_i * 0.35)
-        i_y = np.maximum(0.0, clean.i_y_a - skew * total_i * 0.175)
-        i_b = np.maximum(0.0, clean.i_b_a - skew * total_i * 0.175)
-        i_n = np.abs(i_r - 0.5 * (i_y + i_b))
-        amb = clean.ambient_c + float(req.heatwave_delta_c)
-        perturbed_meter = MeterInputs(
-            timestamps_utc=clean.timestamps_utc,
-            i_r_a=i_r,
-            i_y_a=i_y,
-            i_b_a=i_b,
-            i_n_a=i_n,
-            ambient_c=amb,
-            rated_kva=clean.rated_kva,
-            dt_min=clean.dt_min,
-            rated_v_ll=clean.rated_v_ll,
-        )
-
-        # Generate observable thermal training slice under degraded radiator prior, then refit twin
-        perturbed_params = ThermalParams(
-            rated_kva=clean.rated_kva,
-            rated_v_ll=clean.rated_v_ll,
-            delta_theta_or_k=55.0 * float(req.cooling_degrade_mult),
-        )
-        synth_oil, synth_hot, _pu, _imb = _quick_thermal_stats(
-            perturbed_meter, base_params=perturbed_params
-        )
-
-        if req.tariff_preset not in TARIFF_PRESETS:
-            raise HTTPException(
-                status_code=400, detail=f"Unsupported tariff_preset: {req.tariff_preset!r}"
-            )
-        tariff_cfg = build_decision_config_for_tariff(
-            req.tariff_preset, risk_threshold_tau=0.06, n_bootstrap=10, seed=state.seed
-        )
-        split = make_time_blocked_split(len(perturbed_meter), train_frac=0.60, cal_frac=0.20)
-        if (time.perf_counter() - t0) > req.timeout_s:
-            _rec, cached_ladder = state.get_recommendation_and_ladder(
-                req.dt_id, tau=0.06, tariff_preset=req.tariff_preset
-            )
-            return {
-                "provenance": "SCENARIO",
-                "simulator_assumption": True,
-                "result_file": "contracts/fixtures/InterventionLadder.fixture.json",
-                "dt_id": req.dt_id,
-                "fallback_used": True,
-                "fallback_reason": f"Exceeded timeout_s={req.timeout_s:.3f}s before twin refit.",
-                "refit_ms": round((time.perf_counter() - t0) * 1000.0, 3),
-                "perturbed_peak_hotspot_c": float(np.max(synth_hot)),
-                "ladder": cached_ladder,
-            }
-
-        twin = ZeroSensorThermalTwin(residual_kind="ridge", seed=state.seed)
-        twin.fit(
-            train_inputs=perturbed_meter.slice(split.train_slice.start, split.train_slice.stop),
-            train_oil_c=synth_oil[split.train_slice],
-            cal_inputs=perturbed_meter.slice(split.cal_slice.start, split.cal_slice.stop),
-            cal_oil_c=synth_oil[split.cal_slice],
-        )
-        test_meter = perturbed_meter.slice(split.test_slice.start, split.test_slice.stop)
-        pred = twin.predict(test_meter)
-
-        if (time.perf_counter() - t0) > req.timeout_s:
-            _rec, cached_ladder = state.get_recommendation_and_ladder(
-                req.dt_id, tau=0.06, tariff_preset=req.tariff_preset
-            )
-            return {
-                "provenance": "SCENARIO",
-                "simulator_assumption": True,
-                "result_file": "contracts/fixtures/InterventionLadder.fixture.json",
-                "dt_id": req.dt_id,
-                "fallback_used": True,
-                "fallback_reason": f"Exceeded timeout_s={req.timeout_s:.3f}s after twin refit.",
-                "refit_ms": round((time.perf_counter() - t0) * 1000.0, 3),
-                "perturbed_peak_hotspot_c": round(float(np.max(pred.theta_h_hat_c)), 2),
-                "ladder": cached_ladder,
-            }
-
-        post = state._get_posterior(req.dt_id)
-        rec = evaluate_action_ladder(
+        return state.simulate_perturb(
             dt_id=req.dt_id,
-            meter_inputs=test_meter,
-            posterior=post,
-            cfg=tariff_cfg,
-            base_params=perturbed_params,
+            heatwave_delta_c=req.heatwave_delta_c,
+            phase_skew=req.phase_skew,
+            cooling_degrade_mult=req.cooling_degrade_mult,
+            tariff_preset=req.tariff_preset,
+            timeout_s=req.timeout_s,
         )
-        ladder_json = to_intervention_ladder_contract(
-            rec, seed=state.seed, git_hash=state.git_hash, validate=True
-        )
-        elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 3)
-        if elapsed_ms / 1000.0 > req.timeout_s:
-            _rec, cached_ladder = state.get_recommendation_and_ladder(
-                req.dt_id, tau=0.06, tariff_preset=req.tariff_preset
-            )
-            return {
-                "provenance": "SCENARIO",
-                "simulator_assumption": True,
-                "result_file": "contracts/fixtures/InterventionLadder.fixture.json",
-                "dt_id": req.dt_id,
-                "fallback_used": True,
-                "fallback_reason": f"Exceeded timeout_s={req.timeout_s:.3f}s after ladder refit.",
-                "refit_ms": elapsed_ms,
-                "perturbed_peak_hotspot_c": round(float(np.max(pred.theta_h_hat_c)), 2),
-                "ladder": cached_ladder,
-            }
-
-        return {
-            "provenance": "SCENARIO" if state.offline else "MEASURED",
-            "simulator_assumption": True,
-            "result_file": (
-                "contracts/fixtures/InterventionLadder.fixture.json" if state.offline else None
-            ),
-            "dt_id": req.dt_id,
-            "fallback_used": False,
-            "fallback_reason": None,
-            "refit_ms": elapsed_ms,
-            "perturbed_peak_hotspot_c": round(float(np.max(pred.theta_h_hat_c)), 2),
-            "ladder": ladder_json,
-        }
 
     @app.get("/benchmark")
     @traced("api")
@@ -1280,45 +1438,40 @@ def create_app(
     @app.get("/claims")
     @traced("api")
     def get_claims() -> dict[str, Any]:
-        raw_yaml = yaml.safe_load(CLAIMS_PATH.read_text(encoding="utf-8"))
-        validated: list[dict[str, Any]] = []
-        for entry in raw_yaml.get("claims", []):
-            prov = entry["provenance"]
-            val = entry.get("value")
-            unit = entry.get("unit")
-            src_file = entry.get("source_result_file")
-            if prov == "MEASURED" and src_file:
-                res_path = REPO_ROOT / src_file
-                if res_path.exists():
-                    doc = _load_json(res_path)
-                    ptr = entry.get("json_pointer")
-                    target = _resolve_json_pointer(doc, ptr) if ptr else doc
-                    if isinstance(target, dict) and "value" in target:
-                        val = target["value"]
-                        unit = unit or target.get("metric")
-                    elif isinstance(target, (int, float, str)):
-                        val = target
+        return state.get_claims()
 
-            claim_obj: dict[str, Any] = {
-                "contract_version": CONTRACT_VERSION,
-                "id": str(entry["id"]),
-                "provenance": prov,
-                "statement": str(entry["statement"]),
-                "value": val,
-                "unit": unit,
-                "source_result_file": src_file,
-                "url": entry.get("url"),
-                "retrieved_at": entry.get("retrieved_at"),
-                "assumptions": list(entry.get("assumptions", [])),
-                "simulator_assumption": bool(entry.get("simulator_assumption", False)),
-            }
-            _validate_contract("Claim", claim_obj)
-            validated.append(claim_obj)
+    @app.post("/agent/ask")
+    @traced("api")
+    def post_agent_ask(req: AgentAskRequest) -> dict[str, Any]:
+        from engine.agent.runner import run_dispatch_agent
 
+        return run_dispatch_agent(
+            query=req.query,
+            runtime=state,
+            max_steps=req.max_steps,
+            timeout_s=req.timeout_s,
+        )
+
+    @app.post("/agent/approve")
+    @traced("api")
+    def post_agent_approve(req: AgentApproveRequest) -> dict[str, Any]:
+        proposal = state.pending_proposals.get(req.proposal_id)
+        if proposal is None:
+            raise HTTPException(status_code=404, detail=f"Unknown proposal_id: {req.proposal_id!r}")
+        updated = dict(proposal)
+        if req.approve:
+            updated["status"] = "APPROVED"
+            if updated.get("work_order"):
+                validate_against_frozen_contract("WorkOrder", updated["work_order"])
+                state.approved_work_orders[updated["dt_id"]] = updated["work_order"]
+        else:
+            updated["status"] = "DISMISSED"
+        state.pending_proposals[req.proposal_id] = updated
         return {
-            "provenance": "MEASURED",
-            "result_file": "claims.yaml",
-            "claims": validated,
+            "contract_version": "1.1.0",
+            "provenance": "SCENARIO",
+            "simulator_assumption": True,
+            "proposal": updated,
         }
 
     @app.get("/workorder/{dt_id}")
@@ -1328,6 +1481,10 @@ def create_app(
         dist_index = REPO_ROOT / "web" / "dist" / "index.html"
         if "text/html" in accept and "application/json" not in accept and dist_index.exists():
             return FileResponse(dist_index)
+        if dt_id in state.approved_work_orders:
+            wo = state.approved_work_orders[dt_id]
+            validate_against_frozen_contract("WorkOrder", wo)
+            return wo
         _rec, ladder_json = state.get_recommendation_and_ladder(dt_id, tau=0.06)
         bundle = generate_work_order(ladder_json, dt_id=dt_id, validate_contract=True)
         validate_against_frozen_contract("WorkOrder", bundle.work_order)

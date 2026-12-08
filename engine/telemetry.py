@@ -24,7 +24,7 @@ except ImportError:  # pragma: no cover - Windows
     resource = None  # type: ignore[assignment]
 
 VALID_STAGES: frozenset[str] = frozenset(
-    {"load", "twin", "discovery", "ladder", "probe", "llm", "api"}
+    {"load", "twin", "discovery", "ladder", "probe", "llm", "api", "agent"}
 )
 TELEMETRY_ENV_VAR = "HOTSPOT_TELEMETRY_PATH"
 DEFAULT_TELEMETRY_PATH = Path("results/telemetry.jsonl")
@@ -112,10 +112,10 @@ def has_active_span(stage: str | None = None) -> bool:
 
 
 def record_llm_usage(tokens_in: int, tokens_out: int, model_id: str) -> bool:
-    """Attach token usage and model_id onto the innermost active @traced('llm') span."""
+    """Attach token usage and model_id onto the innermost active @traced('llm'|'agent') span."""
     stack = _SPAN_STACK.get()
     for span in reversed(stack):
-        if span["stage"] == "llm":
+        if span["stage"] in {"llm", "agent"}:
             prev_in = span["tokens_in"] or 0
             prev_out = span["tokens_out"] or 0
             span["tokens_in"] = prev_in + int(tokens_in)
