@@ -23,3 +23,6 @@ web/.vite/
 .env
 .env.*
 kaggle.json
+
+# Local scratch / audit dumps
+audit_packet.txt

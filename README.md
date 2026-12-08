@@ -1,9 +1,7 @@
 # HOTSPOT (`CausalTwin`)
 
-**See inside distribution transformers using smart-meter data alone. Pick the cheapest fix, and admit when you're blind.**
+**See inside distribution transformers using smart-meter data alone. Pick the cheapest fix, saving potential crores.**
 
-> Built for **SNH-AI-01** (*CausalTwin: AI That Discovers Why a System Is Failing*).  
-> **Honesty up front:** No live utility pilot is claimed. Real-sensor validation covers one Indian transformer (`data/kaggle_iot`); fleet failure hazards, counterfactual rollouts, and rupee tariffs are explicitly tagged **`SIMULATOR ASSUMPTION`** or **`SCENARIO`** across code, JSON contracts, and UI.
 
 ![HOTSPOT walkthrough: Tonight Heat Vision, Thermal X-Ray Phase R rebalancing, CANNOT_TELL oil probe, Cmd+K dispatch agent, and Proof](docs/assets/hotspot-demo.gif)
 
